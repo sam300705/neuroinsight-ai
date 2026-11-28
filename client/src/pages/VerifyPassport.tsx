@@ -179,7 +179,7 @@ export default function VerifyPassport() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <section className="overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_top_right,_rgba(45,212,191,0.2),_transparent_35%),linear-gradient(135deg,_#081f2c,_#0c3b3a)] p-7 text-white shadow-xl sm:p-10">
+      <section className="overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_top_right,_rgba(45,212,191,0.2),_transparent_35%),linear-gradient(135deg,_#081f2c,_#0c3b3a)] p-7 text-slate-100 shadow-xl sm:p-10">
         <div className="flex items-center gap-2 text-teal-200"><SearchCheck className="size-5" /><p className="text-xs font-semibold uppercase tracking-[0.17em]">{text.eyebrow}</p></div>
         <h1 className="mt-4 max-w-4xl text-3xl font-semibold tracking-tight sm:text-4xl">{text.title}</h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-200 sm:text-base">{text.intro}</p>
@@ -188,21 +188,21 @@ export default function VerifyPassport() {
       <AcademicDisclaimer />
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <label className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-teal-300">
-          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-teal-50 text-teal-800"><FileJson2 className="size-5" /></span><div><h2 className="font-semibold">{text.passport}</h2><p className="mt-1 text-xs text-slate-500">neuroinsight-research-passport/v1 · JSON · max 512 KB</p></div></div>
-          <span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white"><Upload className="size-4" />{text.choosePassport}</span>
+        <label className="group rounded-2xl border border-border bg-card p-6 shadow-sm transition hover:border-teal-300">
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground"><FileJson2 className="size-5" /></span><div><h2 className="font-semibold">{text.passport}</h2><p className="mt-1 text-xs text-muted-foreground">neuroinsight-research-passport/v1 · JSON · max 512 KB</p></div></div>
+          <span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"><Upload className="size-4" />{text.choosePassport}</span>
           <input className="sr-only" type="file" accept="application/json,.json" onChange={event => void loadPassport(event.target.files?.[0])} />
-          {passportName ? <p className="mt-3 break-all text-xs text-teal-800"><CheckCircle2 className="mr-1 inline size-4" />{passportName}</p> : null}
+          {passportName ? <p className="mt-3 break-all text-xs text-accent-foreground"><CheckCircle2 className="mr-1 inline size-4" />{passportName}</p> : null}
         </label>
 
-        <label className={`rounded-2xl border bg-white p-6 shadow-sm transition ${passport ? "border-slate-200 hover:border-teal-300" : "cursor-not-allowed border-slate-200 opacity-60"}`}>
-          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-700"><Fingerprint className="size-5" /></span><div><h2 className="font-semibold">{text.source}</h2><p className="mt-1 text-xs text-slate-500">{text.sourceHelp}</p></div></div>
-          <span className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"><Fingerprint className="size-4" />{text.chooseSource}</span>
+        <label className={`rounded-2xl border bg-card p-6 shadow-sm transition ${passport ? "border-border hover:border-teal-300" : "cursor-not-allowed border-border opacity-60"}`}>
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-muted text-foreground"><Fingerprint className="size-5" /></span><div><h2 className="font-semibold">{text.source}</h2><p className="mt-1 text-xs text-muted-foreground">{text.sourceHelp}</p></div></div>
+          <span className="mt-5 inline-flex items-center gap-2 rounded-xl border border-input px-4 py-2.5 text-sm font-semibold text-foreground"><Fingerprint className="size-4" />{text.chooseSource}</span>
           <input className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" disabled={!passport} onChange={event => void verifySource(event.target.files?.[0])} />
         </label>
       </section>
 
-      {error ? <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-950" role="alert"><div className="flex gap-3"><ShieldX className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.invalid}</h2><p className="mt-1 text-sm leading-6">{error}</p></div></div></section> : null}
+      {error ? <section className="rounded-2xl border border-error-border bg-error p-5 text-error-foreground" role="alert"><div className="flex gap-3"><ShieldX className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.invalid}</h2><p className="mt-1 text-sm leading-6">{error}</p></div></div></section> : null}
 
       {passport && summary ? (
         <>
@@ -219,13 +219,13 @@ export default function VerifyPassport() {
           </section>
 
           {sourceVerification.state === "match" || sourceVerification.state === "mismatch" ? (
-            <section className={`rounded-2xl border p-5 ${sourceVerification.state === "match" ? "border-emerald-200 bg-emerald-50" : "border-rose-200 bg-rose-50"}`} aria-live="polite">
-              <div className="flex gap-3">{sourceVerification.state === "match" ? <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /> : <ShieldX className="mt-0.5 size-5 shrink-0 text-rose-700" />}<div className="min-w-0"><h2 className="font-semibold">{sourceVerification.state === "match" ? text.match : text.mismatch}</h2><p className="mt-2 break-all font-mono text-[11px] leading-5">expected: {sourceVerification.expected}</p><p className="break-all font-mono text-[11px] leading-5">actual:&nbsp;&nbsp; {sourceVerification.actual}</p></div></div>
+            <section className={`rounded-2xl border p-5 ${sourceVerification.state === "match" ? "border-border bg-accent" : "border-error-border bg-error"}`} aria-live="polite">
+              <div className="flex gap-3">{sourceVerification.state === "match" ? <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent-foreground" /> : <ShieldX className="mt-0.5 size-5 shrink-0 text-error-foreground" />}<div className="min-w-0"><h2 className="font-semibold">{sourceVerification.state === "match" ? text.match : text.mismatch}</h2><p className="mt-2 break-all font-mono text-[11px] leading-5">expected: {sourceVerification.expected}</p><p className="break-all font-mono text-[11px] leading-5">actual:&nbsp;&nbsp; {sourceVerification.actual}</p></div></div>
             </section>
           ) : null}
 
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-700">{text.details}</p><h2 className="mt-2 text-xl font-semibold">{passport.input.file_name}</h2></div><button type="button" onClick={clear} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{text.reset}</button></div>
+          <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">{text.details}</p><h2 className="mt-2 text-xl font-semibold">{passport.input.file_name}</h2></div><button type="button" onClick={clear} className="rounded-xl border border-input px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">{text.reset}</button></div>
             <dl className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <Detail label={text.generated} value={passport.generated_at} />
               <Detail label={text.scan} value={passport.analysis.scan_id} />
@@ -239,11 +239,11 @@ export default function VerifyPassport() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <article className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-teal-950"><div className="flex gap-3"><LockKeyhole className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.privacyTitle}</h2><p className="mt-2 text-sm leading-6">{text.privacy}</p></div></div></article>
-            <article className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950"><div className="flex gap-3"><KeyRound className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.cryptoTitle}</h2><p className="mt-2 text-sm leading-6">{text.crypto}</p></div></div></article>
+            <article className="rounded-2xl border border-border bg-accent p-5 text-accent-foreground"><div className="flex gap-3"><LockKeyhole className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.privacyTitle}</h2><p className="mt-2 text-sm leading-6">{text.privacy}</p></div></div></article>
+            <article className="rounded-2xl border border-review-border bg-review p-5 text-review-foreground"><div className="flex gap-3"><KeyRound className="mt-0.5 size-5 shrink-0" /><div><h2 className="font-semibold">{text.cryptoTitle}</h2><p className="mt-2 text-sm leading-6">{text.crypto}</p></div></div></article>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="font-semibold">{text.nonClaims}</h2><ul className="mt-4 space-y-2 text-sm leading-6 text-slate-600">{passport.explicit_non_claims.map(item => <li key={item} className="flex gap-2"><ShieldX className="mt-1 size-4 shrink-0 text-slate-400" />{item}</li>)}</ul></section>
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm"><h2 className="font-semibold">{text.nonClaims}</h2><ul className="mt-4 space-y-2 text-sm leading-6 text-muted-foreground">{passport.explicit_non_claims.map(item => <li key={item} className="flex gap-2"><ShieldX className="mt-1 size-4 shrink-0 text-muted-foreground" />{item}</li>)}</ul></section>
         </>
       ) : null}
     </div>
@@ -251,10 +251,10 @@ export default function VerifyPassport() {
 }
 
 function StatusCard({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: "good" | "bad" | "neutral" }) {
-  const classes = tone === "good" ? "border-emerald-200 bg-emerald-50 text-emerald-950" : tone === "bad" ? "border-rose-200 bg-rose-50 text-rose-950" : "border-slate-200 bg-white text-slate-900";
+  const classes = tone === "good" ? "border-border bg-accent text-emerald-950" : tone === "bad" ? "border-error-border bg-error text-error-foreground" : "border-border bg-card text-foreground";
   return <article className={`rounded-2xl border p-5 shadow-sm ${classes}`}><div className="flex items-start gap-3"><span className="shrink-0">{icon}</span><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.1em] opacity-65">{label}</p><p className="mt-2 break-words text-sm font-semibold leading-5">{value}</p></div></div></article>;
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</dt><dd className="mt-2 break-all text-sm font-medium text-slate-800">{value}</dd></div>;
+  return <div className="rounded-xl bg-muted p-4"><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">{label}</dt><dd className="mt-2 break-all text-sm font-medium text-foreground">{value}</dd></div>;
 }

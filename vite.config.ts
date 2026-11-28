@@ -167,6 +167,9 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: { chunkFileNames: "assets/chunk-[name]-[hash].js" },
+    },
   },
   server: {
     host: true,

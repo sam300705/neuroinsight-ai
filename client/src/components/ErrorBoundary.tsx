@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Component, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -24,32 +24,31 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex items-center justify-center min-h-screen p-8 bg-background">
-          <div className="flex flex-col items-center w-full max-w-2xl p-8">
+        <main className="grid min-h-screen place-items-center bg-background p-4 sm:p-8">
+          <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
             <AlertTriangle
-              size={48}
-              className="text-destructive mb-6 flex-shrink-0"
+              aria-hidden="true"
+              className="mb-4 size-6 text-destructive"
             />
 
-            <h2 className="text-xl mb-4">This page could not be loaded.</h2>
-            <p className="mb-6 text-sm text-muted-foreground" role="alert">
-              Check your connection and reload the page. Reloading clears any unsaved analysis;
-              only reload when you are ready to select the research image again.
+            <h1 className="mb-3 text-2xl font-semibold">
+              This page could not be loaded.
+            </h1>
+            <p
+              className="mb-6 text-sm leading-6 text-muted-foreground"
+              role="alert"
+            >
+              Check your connection and reload the page. Reloading clears any
+              unsaved analysis; only reload when you are ready to select the
+              research image again.
             </p>
 
-            <button
-              onClick={() => window.location.reload()}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg",
-                "bg-primary text-primary-foreground",
-                "hover:opacity-90 cursor-pointer"
-              )}
-            >
-              <RotateCcw size={16} />
+            <Button type="button" onClick={() => window.location.reload()}>
+              <RotateCcw aria-hidden="true" />
               Reload Page
-            </button>
-          </div>
-        </div>
+            </Button>
+          </section>
+        </main>
       );
     }
 
