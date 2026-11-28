@@ -1,116 +1,91 @@
 # NeuroInsight AI
 
-NeuroInsight AI is a **non-clinical academic demonstration** of explainable 2D brain-MRI image classification. The currently published dashboard is <https://neuroaiapp-gtbxy6cw.manus.space>.
+**An academic workspace for explainable analysis of a single 2D brain MRI slice.**
 
-> **This system is not a medical diagnosis and must not replace a qualified radiologist.**
+[Open the live demo](https://neuroinsight.us.ci/) · [Analyse a scan](https://neuroinsight.us.ci/analyse) · [View the Figma design](https://www.figma.com/design/PiGIGYZgxrBv4lGDMhf2by?node-id=1-53) · [Read the model handoff](docs/V32_HANDOFF.md)
 
-## What is available
+> **Research use only.** NeuroInsight AI is an academic prototype. Its outputs are not a medical diagnosis and must not replace a qualified radiologist.
 
-Mode A uses the NeuroInsight AI v3.2 handoff to combine an experimental four-way classifier with a predicted 2D outline when available. The Results page separates the combined finding, classifier confidence, review reasons, and classifier attention. Area estimates use source-image pixels and explicit percentage denominators. See [v3.2 provisioning](docs/V32_HANDOFF.md) for the private Drive handoff, Azure VM runtime, and verification workflow.
+[![NeuroInsight AI overview with a synthetic MRI illustration](docs/images/neuroinsight-overview.webp)](https://neuroinsight.us.ci/)
 
-Historical EXP-005 scored accuracy `0.8099`, macro-F1 `0.8080`, and weighted-F1 `0.8110` on the audited BDNeuro-MRI v7 image-level test split. The v3.2 handoff used a different dataset. These records do not measure a change in performance between models.
+## From scan to result
 
-Consent-controlled history stores source-image-free result metadata and references to owner-scoped artifacts. New v3.2 overlays and classifier attention remain transient. PDF generation requires a signed server receipt and binds the optional binary outline by digest.
+1. Open **Analyse scan**, confirm the data-use notice, and choose one authorised, non-sensitive **PNG or JPEG**. The upload checks accept up to **50 MB** and **4 megapixels**.
+2. Select **Validate and continue**. Your browser sends the file directly to the Azure inference API.
+3. Review the combined finding, classifier confidence, predicted outline and area when available, Grad-CAM, and any reasons for manual review.
 
-### Artifact lifecycle and recovery
+Use an authorised research image outside locked evaluation splits. DICOM and NIfTI inputs are outside this demo's supported scope. The dashboard keeps the current image and analysis result in browser memory for the session.
 
-The current branch uses durable artifact intents for registration, replacement, deletion, and crash recovery:
+![NeuroInsight AI results for a synthetic scan, showing the predicted outline, classifier confidence, relative area and review flags](docs/images/neuroinsight-results.webp)
 
-- intent persisted before upload
-- immutable owner-scoped storage keys
-- short database transactions with scan → intent → artifact lock ordering
-- transactional active-pointer replacement
-- transaction-locked single and bulk deletion snapshots
-- physical provider deletion outside database transactions
-- automatic bounded reconciliation when DB/storage are configured
-- five-minute stale-upload settle grace
-- retry/backoff plus an admin-only reconciliation path
-- legacy `pending:` metadata-placeholder compatibility
-- active scan/artifact referential guards restored by migration `0006`
+*The screenshot uses a synthetic test image and a real v3.2 response. The finding and confidence describe this example alone.*
 
-See [`docs/ARTIFACT_LIFECYCLE_RECOVERY.md`](docs/ARTIFACT_LIFECYCLE_RECOVERY.md) and [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md).
+| Result | How to read it |
+| --- | --- |
+| **Combined finding** | The classifier considers glioma, meningioma, pituitary tumour, and no tumour. The combined result also considers the outline model and can flag an unclear finding. |
+| **Classifier confidence** | The classifier's score for its selected class. It does not estimate clinical risk. |
+| **Predicted outline and 2D area** | Switch between the original image and the outline. Area is expressed in source-image pixels and as percentages of the whole image and estimated brain region when available. |
+| **Grad-CAM and review flags** | Grad-CAM shows regions that influenced classification. Review flags explain cases such as low confidence or disagreement between the models. |
 
-### Optional research explanation
+## Deployment at a glance
 
-The **Research Explanation Assistant** explains research scope, confidence/calibration, abstention, Grad-CAM limitations, methodology, report behavior, and Mode B unavailability in English or Hindi. It is not a medical advisor and cannot change a model output. The shipped configuration has a deterministic offline FAQ. An owner may configure one server-side OpenAI or Gemini provider only after the privacy/manual-gate review; browser code never receives a provider key or imaging payload.
+| Capability | Status |
+| --- | --- |
+| **Public website and 2D analysis** | Live at [neuroinsight.us.ci](https://neuroinsight.us.ci/). A synthetic upload through the public site returned an outline and Grad-CAM. |
+| **Signed PDF generation** | Verified against the Azure API. Saving a report from the public website still requires an account backend. |
+| **Sign-in, saved history and report storage** | Pending deployment of the dashboard's account API and configuration of authentication, database, and object storage. |
+| **Full-volume segmentation and 3D outputs** | Unavailable. The 2D outline does not provide physical area, tumour volume, or 3D geometry. |
 
-## Deployment status
+## How the system fits together
 
-| Surface | Status | Boundary |
-|---|---|---|
-| Public dashboard | Live at the URL above | Earlier owner-approved recovery release; not automatically updated from PR #1 |
-| Vercel inference production target | `main`-linked | Separate from feature-branch previews |
-| PR #1 inference preview | Commit-specific `READY` preview when checks pass | Non-production; not a production promotion |
+```mermaid
+flowchart TB
+    Vercel["Vercel · React dashboard"]
+    Browser["Researcher's browser"]
+    API["Azure VM · FastAPI"]
+    Worker["Private v3.2 inference worker"]
+    Vercel -->|"Serves the interface"| Browser
+    Browser -->|"Sends an authorised 2D image"| API
+    API -->|"Returns finding and visual outputs"| Browser
+    API <-->|"Private Unix socket"| Worker
+```
 
-The final code-owned release candidate is tracked in [`docs/FINAL_RELEASE_CANDIDATE.md`](docs/FINAL_RELEASE_CANDIDATE.md). Passing CI or receiving a `READY` preview is not an authorization to merge, publish the managed dashboard, or promote production.
+The frontend uses **React, TypeScript, Vite, and Tailwind CSS**. FastAPI validates uploads, coordinates inference, and issues signed research reports. The worker loads the TensorFlow/Keras classifier and PyTorch outline ensemble. Model weights and handoff fixtures are provisioned privately on Azure. [Architecture](docs/ARCHITECTURE.md) · [Azure provisioning](docs/V32_HANDOFF.md)
 
-## Safe demo workflow
+The repository also implements protected account history through **Express, tRPC, and Drizzle**. When configured, it stores source-image-free result metadata and owner-scoped artifact references. v3.2 outlines and classifier attention remain transient. [Artifact lifecycle](docs/ARTIFACT_LIFECYCLE_RECOVERY.md) · [Database migrations](docs/MIGRATIONS.md)
 
-Use only a locally held, authorised PNG/JPEG outside any locked evaluation split. Do not upload personal, restricted, DICOM, NIfTI, or test-split data. Passing the conservative plausibility screen does not prove that an image is a valid MRI or that the output is medically meaningful.
+## Run locally
 
-Current browser analysis state—including filename, derived Grad-CAM, and report receipt—is memory-only rather than stored in browser local/session storage.
-
-## What is unavailable
-
-Mode B segmentation is intentionally unavailable. The application does not return volumetric tumour masks, physical measurements, volume, or 3D geometry because no defensible promoted full-volume segmentation model and locked held-out evaluation exist. Do not enable those features from an old 2D smoke experiment.
-
-## Architecture
-
-The dashboard uses React, TypeScript, Vite, Tailwind, Express/tRPC, Drizzle, and protected owner-scoped metadata storage. FastAPI owns the public inference contract, upload validation, and signed-receipt reports. The separate v3.2 worker loads TensorFlow/Keras and PyTorch and communicates over a private Unix socket.
-
-The inference service uses strict input bounds, request deadlines, privacy-bounded error/log behavior, fail-closed readiness, and optional managed shared controls. Process-local fallback is explicitly not a cross-instance guarantee.
-
-## Verification
-
-The fully completed application-code baseline `e60272a44cb771624d4c1eff04336cb35843840f` passed GitHub Actions run `34526092850` (#196):
-
-- **260/260** TypeScript/Vitest tests
-- **143/143** FastAPI/support tests
-- **8/8** ML/data tests
-- selected TS coverage **94.69% statements/lines, 80.52% branches, 100% functions**
-- all configured Python critical-module coverage thresholds
-- production build and bundle gate
-- browser corrupt-upload and cross-route WCAG 2 A/AA checks
-- Node and Python production dependency audits with no known vulnerabilities
-- Python lock verification and CycloneDX SBOM
-- credential-free backend Docker build and health smoke
-
-CI was then supply-chain hardened at `c675b4d` with exact Node-24-capable GitHub Action commit pins and fixed uv `0.12.13`.
-
-Local core commands:
+Use Node.js 22 and pnpm 10.4.1. To run the dashboard against a locally provisioned API:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm check
-pnpm test
-pnpm test:coverage
-pnpm build
-pnpm check:bundle
-pnpm audit --prod --audit-level=high
-uv lock --directory backend --check
-uv sync --directory backend --locked --extra test
-uv run --directory backend --locked --extra test pytest -q backend/tests
-uv run --directory backend --locked --extra test pytest -q ml/tests
+VITE_INFERENCE_API_BASE_URL=http://127.0.0.1:8000 pnpm dev
 ```
 
-See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the current evidence boundary.
+Open [localhost:3000](http://localhost:3000). Follow the [v3.2 handoff guide](docs/V32_HANDOFF.md) to start FastAPI and the model worker. Set the inference URL at dashboard build time and in the running Node environment for a hosted deployment. [Environment variables](docs/ENVIRONMENT.md)
 
-## Database migration requirement
+## Verification and research evidence
 
-Artifact recovery requires the complete sequence:
+```bash
+pnpm check
+pnpm test
+pnpm build
+pnpm check:bundle
+pnpm release:verify
+```
 
-`0004_equal_captain_flint.sql` → `0005_conscious_jocasta.sql` → `0006_restore_referential_guards.sql`.
+- The redesign was checked at six viewport widths, with keyboard navigation, reduced motion, and automated accessibility checks.
+- Public-domain verification covered upload, v3.2 results, switching between the original and outline, and a signed PDF returned by the Azure API.
+- The historical EXP-005 model card documents the BDNeuro-MRI v7 evaluation. The v3.2 handoff used a different dataset, so those figures cannot compare the two models directly.
 
-**Do not stop at `0005`.** Run the documented orphan/null preflight before applying `0006` to a managed database. See [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md).
+[CI workflow](.github/workflows/verify.yml) · [Test report](docs/TEST_REPORT.md) · [EXP-005 model card](ml/classification/MODEL_CARD.md) · [Research limitations](docs/CAPABILITY_MANIFEST.md)
 
-## Security and privacy
+## Maintain and contribute
 
-Read `SECURITY.md` before reporting a vulnerability. Never put credentials, raw MRI files, signed URLs, personal data, or private medical images in public issues, PR comments, or logs. Contribution expectations are in `CONTRIBUTING.md`; repository governance is documented in `docs/REPOSITORY_GOVERNANCE.md`.
+- [Deployment and operations](docs/OPERATIONS_RUNBOOK.md) and [owner release checks](MANUAL_GATES.md)
+- [Artifact recovery](docs/ARTIFACT_LIFECYCLE_RECOVERY.md) and [migration prerequisites](docs/MIGRATIONS.md)
+- [Research explanation assistant](docs/RESEARCH_ASSISTANT_TECHNICAL_NOTE.md) and [acceptable use](docs/ACCEPTABLE_USE.md)
+- [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md), and [license](LICENSE)
 
-## Owner-controlled release gates
-
-The repository cannot truthfully complete these through code alone: protecting `main`, applying/validating managed DB migrations, configuring real `VITE_APP_ID`/`JWT_SECRET`, configuring report signing if reports remain enabled, verifying provider-side physical artifact deletion, provisioning distributed shared state if cross-instance guarantees are claimed, configuring operational alerts/retention, and explicitly approving PR merge/dashboard publication/Vercel production promotion.
-
-Mode B and any clinical/patient-level/external-validation claim remain separately gated by research evidence, not engineering completeness.
-
-See [`MANUAL_GATES.md`](MANUAL_GATES.md) and [`docs/MORNING_SETUP_CHECKLIST.md`](docs/MORNING_SETUP_CHECKLIST.md).
+Keep raw scans, credentials, signed URLs, and personal data out of GitHub issues, pull requests, and logs.
