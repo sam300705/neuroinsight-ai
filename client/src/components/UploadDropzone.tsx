@@ -115,7 +115,7 @@ export function UploadDropzone({
         setDragging(false);
         void select(event.dataTransfer.files[0]);
       }}
-      className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors sm:p-8 ${dragging ? "border-[var(--workspace-accent)] bg-[var(--workspace-soft)]" : "border-slate-300 bg-slate-50"}`}
+      className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors sm:p-8 ${dragging ? "border-[var(--workspace-accent)] bg-[var(--workspace-soft)]" : "border-input bg-muted"}`}
       aria-busy={checking}
     >
       <input
@@ -133,7 +133,7 @@ export function UploadDropzone({
         }}
       />
       <span
-        className="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-[var(--workspace-accent)] shadow-sm"
+        className="mx-auto grid size-12 place-items-center rounded-2xl bg-card text-[var(--workspace-accent)] shadow-sm"
         aria-hidden="true"
       >
         {mode === "classification" ? (
@@ -145,7 +145,7 @@ export function UploadDropzone({
       <h3 className="mt-3 font-semibold">
         {hindi ? "MRI फ़ाइल यहाँ छोड़ें" : "Drop an MRI file here"}
       </h3>
-      <p id="upload-help" className="mt-2 text-sm leading-6 text-slate-600">
+      <p id="upload-help" className="mt-2 text-sm leading-6 text-muted-foreground">
         {mode === "classification"
           ? hindi
             ? "एक PNG या JPEG · अधिकतम 50 MB और 4 मेगापिक्सेल"
@@ -166,7 +166,7 @@ export function UploadDropzone({
         {hindi ? "फ़ाइल चुनें" : "Choose an MRI file"}
       </button>
       {checking && (
-        <p role="status" className="mt-3 text-sm text-slate-600">
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
           {hindi ? "फ़ाइल जाँची जा रही है…" : "Checking the selected file…"}
         </p>
       )}

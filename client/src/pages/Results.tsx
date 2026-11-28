@@ -17,6 +17,7 @@ import { copyFor } from "@/contexts/pageCopy";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { generateResearchReport } from "@/lib/inferenceApi";
 import { trpc } from "@/lib/trpc";
+import { AcademicDisclaimer } from "@/components/ResearchDisclaimers";
 import { loginConfigured, startLogin } from "@/const";
 
 const classLabel: Record<string, string> = {
@@ -54,7 +55,7 @@ export default function Results() {
         </h1>
         <Link
           href="/analyse"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--workspace-accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#103f37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workspace-accent)]"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--workspace-accent)] px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-[var(--workspace-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workspace-accent)]"
         >
           {text.analyse}
           <ArrowRight className="size-4" aria-hidden="true" />
@@ -142,7 +143,10 @@ export default function Results() {
   );
   return (
     <div className="space-y-5">
-      <header className="workspace-heading workspace-enter">
+      <header
+        className="workspace-heading workspace-enter workspace-panel workspace-result-state p-5 sm:p-6"
+        data-review={needsReview}
+      >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-[var(--workspace-accent)]">
@@ -154,14 +158,23 @@ export default function Results() {
                 : text.title}
             </h1>
           </div>
+          {!needsReview &&
+            (current.status === "unavailable" ||
+              current.status === "incompatible") && (
+              <span className="rounded-lg border bg-muted px-3 py-2 text-sm font-semibold text-muted-foreground">
+                {hindi ? "उपलब्ध नहीं" : "Unavailable"}
+              </span>
+            )}
           {needsReview && (
-            <span className="inline-flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-950">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-review px-3 py-2 text-sm font-semibold text-review-foreground">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               {text.manual}
             </span>
           )}
         </div>
       </header>
+
+      <AcademicDisclaimer compact />
 
       {finding && current.serverResponse ? (
         <V32Result
@@ -199,7 +212,7 @@ export default function Results() {
                   </div>
                 </dl>
               ) : (
-                <p className="mt-2 text-sm leading-6 text-slate-600">
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   {text.unavailableDetail}
                 </p>
               )}
@@ -211,64 +224,89 @@ export default function Results() {
         </>
       )}
 
-      {canPersistDerivedArtifacts &&
-        (auth.isAuthenticated || loginConfigured) && (
-          <section className="workspace-panel p-5 sm:p-6" aria-live="polite">
+      {canPersist && (
+        <section className="workspace-panel p-5 sm:p-6" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">
               {hindi ? "शोध रिपोर्ट" : "Research report"}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              {hindi
-                ? "PDF को अपने सुरक्षित इतिहास में सहेजें।"
-                : "Save the PDF to your protected history."}
+            <span className="workspace-metric rounded-lg border bg-muted px-2.5 py-1 text-xs">
+              {canPersistDerivedArtifacts
+                ? hindi
+                  ? "हस्ताक्षरित रसीद"
+                  : "Signed receipt issued"
+                : hindi
+                  ? "रसीद उपलब्ध नहीं"
+                  : "Receipt unavailable"}
+            </span>
+          </div>
+          {!(
+            canPersistDerivedArtifacts &&
+            (auth.isAuthenticated || loginConfigured)
+          ) ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {!canPersistDerivedArtifacts
+                ? text.reportUnavailableTitle
+                : hindi
+                  ? "PDF सहेजने के लिए खाता सेवा उपलब्ध होनी चाहिए।"
+                  : "Saving a PDF requires the account service."}
             </p>
-            <button
-              type="button"
-              onClick={persistDerivedArtifacts}
-              disabled={
-                persistenceState === "saving" || persistenceState === "saved"
-              }
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[var(--workspace-accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#103f37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workspace-accent)] disabled:bg-slate-600"
-            >
-              {persistenceState === "saving" ? (
-                <>
-                  <LoaderCircle
-                    className="size-4 motion-safe:animate-spin"
-                    aria-hidden="true"
-                  />
-                  {text.saving}
-                </>
-              ) : (
-                <>
-                  <Save className="size-4" aria-hidden="true" />
-                  {auth.isAuthenticated
-                    ? persistenceState === "saved"
-                      ? text.saved
-                      : text.save
-                    : text.signInSave}
-                </>
-              )}
-            </button>
-            {persistenceMessage && (
-              <p
-                className={`mt-3 text-sm ${persistenceState === "error" ? "text-rose-800" : "text-slate-700"}`}
-                role={persistenceState === "error" ? "alert" : undefined}
-              >
-                {persistenceMessage}
+          ) : (
+            <>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {hindi
+                  ? "PDF को अपने सुरक्षित इतिहास में सहेजें।"
+                  : "Save the PDF to your protected history."}
               </p>
-            )}
-          </section>
-        )}
+              <button
+                type="button"
+                onClick={persistDerivedArtifacts}
+                disabled={
+                  persistenceState === "saving" || persistenceState === "saved"
+                }
+                className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[var(--workspace-accent)] px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-[var(--workspace-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workspace-accent)] disabled:bg-muted disabled:text-muted-foreground"
+              >
+                {persistenceState === "saving" ? (
+                  <>
+                    <LoaderCircle
+                      className="size-4 motion-safe:animate-spin"
+                      aria-hidden="true"
+                    />
+                    {text.saving}
+                  </>
+                ) : (
+                  <>
+                    <Save className="size-4" aria-hidden="true" />
+                    {auth.isAuthenticated
+                      ? persistenceState === "saved"
+                        ? text.saved
+                        : text.save
+                      : text.signInSave}
+                  </>
+                )}
+              </button>
+              {persistenceMessage && (
+                <p
+                  className={`mt-3 text-sm ${persistenceState === "error" ? "text-error-foreground" : "text-foreground"}`}
+                  role={persistenceState === "error" ? "alert" : undefined}
+                >
+                  {persistenceMessage}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       <details className="workspace-panel p-5">
         <summary className="cursor-pointer rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--workspace-accent)]">
           {hindi ? "विश्लेषण विवरण" : "Analysis details"}
         </summary>
-        <p className="mt-3 break-all text-sm text-slate-600">
+        <p className="mt-3 break-all text-sm text-muted-foreground">
           {text.scanId} <code>{current.scanId}</code>
         </p>
         {current.messages.length > 0 && (
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
             {current.messages.map(message => (
               <li key={message}>{message}</li>
             ))}

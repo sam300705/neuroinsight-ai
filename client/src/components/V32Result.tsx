@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { SliceViewer } from "./SliceViewer";
 import type { InferenceAnalysisResponse } from "@/lib/inferenceApi";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { V32Finding } from "@shared/v32Finding";
@@ -35,7 +35,6 @@ type Props = {
 export function V32Result({ analysis, previewUrl }: Props) {
   const { language } = useLanguage();
   const finding = analysis.finding;
-  const [showOutline, setShowOutline] = useState(true);
   const hindi = language === "hi";
   const text = hindi
     ? {
@@ -89,8 +88,6 @@ export function V32Result({ analysis, previewUrl }: Props) {
   const overlay =
     finding.overlay_png_base64 &&
     `data:image/png;base64,${finding.overlay_png_base64}`;
-  const showingOverlay = showOutline && Boolean(overlay);
-  const hasSlice = Boolean(overlay || previewUrl);
 
   function percent(value: number | null) {
     return value === null ? text.unavailableValue : `${value.toFixed(2)}%`;
@@ -108,61 +105,24 @@ export function V32Result({ analysis, previewUrl }: Props) {
   return (
     <>
       <section className="workspace-enter workspace-enter-next grid items-start gap-4 lg:grid-cols-[1.32fr_1fr]">
-        <div className="workspace-viewer">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-4 py-3 sm:px-5">
-            <h2 className="font-semibold">{text.slice}</h2>
-            {overlay && previewUrl && (
-              <button
-                type="button"
-                aria-pressed={showingOverlay}
-                onClick={() => setShowOutline(value => !value)}
-                className="workspace-viewer-toggle rounded-lg border border-white/25 px-3 py-2 text-sm font-semibold text-[var(--viewer-ink)] hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--viewer-ink)] aria-pressed:bg-white/15"
-              >
-                {text.outline}
-              </button>
-            )}
-          </div>
-          {hasSlice ? (
-            <figure>
-              <div className="grid">
-                {previewUrl && (
-                  <img
-                    src={previewUrl}
-                    alt={text.original}
-                    aria-hidden={showingOverlay}
-                    className="col-start-1 row-start-1 max-h-[29rem] min-h-52 w-full self-center object-contain"
-                  />
-                )}
-                {overlay && (
-                  <img
-                    src={overlay}
-                    alt={text.outline}
-                    aria-hidden={!showingOverlay}
-                    data-visible={showingOverlay}
-                    className="workspace-outline pointer-events-none col-start-1 row-start-1 max-h-[29rem] min-h-52 w-full self-center object-contain"
-                  />
-                )}
-              </div>
-              <figcaption className="flex flex-wrap justify-between gap-2 border-t border-white/15 px-4 py-3 text-sm text-[var(--viewer-muted)] sm:px-5">
-                <span aria-live="polite">
-                  {showingOverlay ? text.outline : text.original}
-                </span>
-                <span className="tabular-nums">
-                  {finding.image.width} × {finding.image.height} px
-                </span>
-              </figcaption>
-            </figure>
-          ) : (
-            <p className="p-5 text-sm text-[var(--viewer-muted)]">
-              {text.unavailableValue}
-            </p>
-          )}
-        </div>
+        <SliceViewer
+          original={previewUrl}
+          outline={overlay}
+          attention={
+            analysis.grad_cam_png_base64
+              ? `data:image/png;base64,${analysis.grad_cam_png_base64}`
+              : undefined
+          }
+          dimensions={finding.image}
+          labels={text}
+        />
 
         <div className="workspace-panel p-5 sm:p-6">
           <dl className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-sm text-slate-600">{text.classifier}</dt>
+            <div className="rounded-xl bg-muted p-4">
+              <dt className="text-sm text-muted-foreground">
+                {text.classifier}
+              </dt>
               <dd className="mt-1 font-semibold">
                 {finding.class === "no_tumor"
                   ? text.noTumor
@@ -170,45 +130,58 @@ export function V32Result({ analysis, previewUrl }: Props) {
               </dd>
             </div>
             <div className="rounded-xl bg-[var(--workspace-soft)] p-4">
-              <dt className="text-sm text-slate-600">{text.confidence}</dt>
-              <dd className="mt-1 text-lg font-semibold tabular-nums text-[var(--workspace-accent)]">
+              <dt className="text-sm text-muted-foreground">
+                {text.confidence}
+              </dt>
+              <dd className="workspace-metric mt-1 text-lg font-semibold tabular-nums text-[var(--workspace-accent)]">
                 {(finding.confidence * 100).toFixed(1)}%
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-xs leading-5 text-slate-600">
+          <meter
+            className="workspace-confidence mt-3"
+            aria-label={text.confidence}
+            min={0}
+            max={1}
+            value={finding.confidence}
+          />
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">
             {text.confidenceNote}
           </p>
           {finding.tumor_area_px !== null ? (
-            <dl className="mt-5 divide-y divide-slate-100 border-t border-slate-100 text-sm">
-              {[
-                [text.brain, percent(finding.tumor_pct_of_brain)],
-                [text.image, percent(finding.tumor_pct_of_image)],
-                [
-                  text.pixels,
-                  finding.tumor_area_px.toLocaleString(
-                    language === "hi" ? "hi-IN" : "en"
-                  ),
-                ],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="flex items-baseline justify-between gap-4 py-3"
-                >
-                  <dt className="text-slate-600">{label}</dt>
-                  <dd className="shrink-0 font-semibold tabular-nums">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <table className="mt-5 w-full border-t border-border text-sm">
+              <tbody className="divide-y divide-border">
+                {[
+                  [text.brain, percent(finding.tumor_pct_of_brain)],
+                  [text.image, percent(finding.tumor_pct_of_image)],
+                  [
+                    text.pixels,
+                    finding.tumor_area_px.toLocaleString(
+                      language === "hi" ? "hi-IN" : "en"
+                    ),
+                  ],
+                ].map(([label, value]) => (
+                  <tr key={label}>
+                    <th
+                      scope="row"
+                      className="py-3 pr-4 text-start font-normal text-muted-foreground"
+                    >
+                      {label}
+                    </th>
+                    <td className="workspace-metric py-3 text-end font-semibold tabular-nums">
+                      {value}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
-            <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">
+            <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
               {text.unavailable}
             </p>
           )}
           {(finding.mask_uncertain || finding.needs_review) && (
-            <section className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <section className="mt-4 rounded-xl border border-review-border bg-review p-4 text-sm text-review-foreground">
               <h2 className="font-semibold">{text.review}</h2>
               {finding.mask_uncertain && (
                 <p className="mt-1">{text.uncertain}</p>
@@ -233,7 +206,7 @@ export function V32Result({ analysis, previewUrl }: Props) {
           />
           <div>
             <h2 className="text-lg font-semibold">{text.attention}</h2>
-            <p className="mt-1 max-w-md text-sm leading-6 text-slate-600">
+            <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
               {text.attentionNote}
             </p>
           </div>

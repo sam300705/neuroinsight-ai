@@ -5,6 +5,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   ScanSearch,
+  ZoomIn,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -22,6 +23,13 @@ import {
   validateWithInferenceService,
   type InferenceAnalysisResponse,
 } from "@/lib/inferenceApi";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { sha256File } from "@/lib/researchPassport";
 
 const analysisStatus = {
@@ -129,6 +137,17 @@ export default function Analyse() {
     }
   }
 
+  const progress = processing
+    ? 2
+    : checking
+      ? 1
+      : selection?.check.valid
+        ? 2
+        : 0;
+  const stageLabels = hindi
+    ? ["फ़ाइल चुनें", "प्रारंभिक जाँच", "सर्वर विश्लेषण", "परिणाम"]
+    : ["Select image", "Local screening", "Server analysis", "Results"];
+
   return (
     <div className="space-y-6">
       <header className="workspace-heading workspace-enter">
@@ -142,12 +161,45 @@ export default function Analyse() {
         </p>
       </header>
 
+      <ol
+        aria-label={hindi ? "विश्लेषण के चरण" : "Analysis stages"}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      >
+        {stageLabels.map((label, index) => (
+          <li
+            key={label}
+            aria-current={index === progress ? "step" : undefined}
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm ${index === progress ? "border-ring bg-accent text-accent-foreground" : "bg-card text-muted-foreground"}`}
+          >
+            <span className="workspace-metric text-xs" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            {label}
+          </li>
+        ))}
+      </ol>
+
       <div className="workspace-enter workspace-enter-next grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section className="workspace-panel p-5">
           <h2 className="font-semibold">
             {hindi ? "डेटा उपयोग की पुष्टि" : "Confirm data use"}
           </h2>
-          <label className="mt-3 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+          <ul className="mt-3 space-y-2 pl-4 text-sm text-muted-foreground [&>li]:list-disc">
+            <li>
+              {hindi ? "अधिकृत शोध छवियाँ" : "Authorised research images"}
+            </li>
+            <li>
+              {hindi
+                ? "रोगी या व्यक्तिगत डेटा अपलोड न करें।"
+                : "Keep patient and personal data out of uploads."}
+            </li>
+            <li>
+              {hindi
+                ? "DICOM, NIfTI और टेस्ट-स्प्लिट डेटा अपलोड न करें।"
+                : "Exclude DICOM, NIfTI, and test-split data."}
+            </li>
+          </ul>
+          <label className="mt-4 flex gap-3 rounded-xl border bg-accent p-4 text-sm leading-6 text-accent-foreground">
             <input
               type="checkbox"
               checked={acknowledged}
@@ -181,7 +233,7 @@ export default function Analyse() {
               onSelect={(file, check) => setSelection({ file, check })}
             />
           ) : (
-            <div className="grid min-h-36 place-content-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
+            <div className="grid min-h-36 place-content-center gap-3 rounded-2xl border border-dashed border-input bg-muted p-5 text-center text-sm text-muted-foreground">
               <LockKeyhole className="mx-auto size-5" aria-hidden="true" />
               <p>{text.unlockUpload}</p>
             </div>
@@ -190,14 +242,46 @@ export default function Analyse() {
           <div aria-live="polite">
             {selection && (
               <div
-                className={`workspace-reveal flex items-start gap-3 rounded-2xl border p-4 ${selection.check.valid ? "border-blue-200 bg-[var(--workspace-soft)]" : "border-rose-200 bg-rose-50"}`}
+                className={`workspace-reveal flex items-start gap-3 rounded-2xl border p-4 ${selection.check.valid ? "border-border bg-[var(--workspace-soft)]" : "border-error-border bg-error"}`}
               >
                 {selection.check.previewUrl ? (
-                  <img
-                    src={selection.check.previewUrl}
-                    alt={copyFor(language).results.preview}
-                    className="size-16 shrink-0 rounded-lg bg-slate-950 object-contain sm:size-20"
-                  />
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        className="relative size-16 shrink-0 overflow-hidden rounded-lg sm:size-20"
+                        aria-label={
+                          hindi
+                            ? "पूर्वावलोकन बड़ा करें"
+                            : "Enlarge image preview"
+                        }
+                      >
+                        <img
+                          src={selection.check.previewUrl}
+                          alt={copyFor(language).results.preview}
+                          className="size-full bg-slate-950 object-contain"
+                        />
+                        <span className="absolute right-1 bottom-1 rounded bg-slate-950/90 p-1 text-[var(--viewer-ink)]">
+                          <ZoomIn className="size-3.5" aria-hidden="true" />
+                        </span>
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-2xl">
+                      <DialogTitle>
+                        {copyFor(language).results.preview}
+                      </DialogTitle>
+                      <DialogDescription className="sr-only">
+                        {hindi
+                          ? "चुनी गई छवि का बड़ा पूर्वावलोकन।"
+                          : "Enlarged preview of the selected image."}
+                      </DialogDescription>
+                      <img
+                        src={selection.check.previewUrl}
+                        alt={copyFor(language).results.preview}
+                        className="max-h-[70dvh] w-full rounded-xl bg-slate-950 object-contain"
+                      />
+                    </DialogContent>
+                  </Dialog>
                 ) : selection.check.valid ? (
                   <CheckCircle2
                     className="size-5 shrink-0 text-[var(--workspace-accent)]"
@@ -205,7 +289,7 @@ export default function Analyse() {
                   />
                 ) : (
                   <FileWarning
-                    className="size-5 shrink-0 text-rose-800"
+                    className="size-5 shrink-0 text-error-foreground"
                     aria-hidden="true"
                   />
                 )}
@@ -213,11 +297,11 @@ export default function Analyse() {
                   <h3 className="break-all font-semibold">
                     {selection.file.name}
                   </h3>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {(selection.file.size / 1024 / 1024).toFixed(2)} MB
                   </p>
                   {selection.check.messages.length > 0 ? (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-rose-900">
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-error-foreground">
                       {selection.check.messages.map(message => (
                         <li key={message}>{message}</li>
                       ))}
@@ -228,7 +312,7 @@ export default function Analyse() {
                     </p>
                   )}
                   {selection.check.warnings.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-review-foreground">
                       {selection.check.warnings.map(warning => (
                         <li key={warning}>{warning}</li>
                       ))}
@@ -241,7 +325,7 @@ export default function Analyse() {
 
           {serviceError && (
             <div
-              className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900"
+              className="rounded-2xl border border-error-border bg-error p-4 text-error-foreground"
               role="alert"
             >
               <h3 className="font-semibold">{text.validationFailed}</h3>
@@ -253,7 +337,7 @@ export default function Analyse() {
             <div className="workspace-activity" aria-hidden="true" />
           )}
           <div
-            className="flex justify-end border-t border-slate-100 pt-4"
+            className="flex justify-end border-t border-border pt-4"
             aria-live="polite"
           >
             <button
