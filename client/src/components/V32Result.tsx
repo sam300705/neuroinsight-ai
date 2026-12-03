@@ -87,11 +87,11 @@ export function V32Result({ analysis, previewUrl }: Props) {
       <div className="rounded-2xl border bg-white p-6 shadow-sm">
         {overlay && <button type="button" aria-pressed={showingOverlay}
           onClick={() => setShowOutline(value => !value)}
-          className="mb-4 rounded-lg border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-900">
+          className="scan-layer-toggle mb-4 rounded-lg border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-900">
           {text.outline}
         </button>}
         {displayedSlice && <img src={displayedSlice} alt={showingOverlay ? text.outline : text.original}
-          className="max-h-96 w-full rounded-xl bg-slate-950 object-contain" />}
+          className="scan-preview-image max-h-96 w-full rounded-xl bg-slate-950 object-contain" />}
       </div>
       <div className="space-y-3 rounded-2xl border bg-white p-6 shadow-sm">
         <p className="text-sm font-semibold text-teal-800">{analysis.model_version}</p>
