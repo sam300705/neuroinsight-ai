@@ -453,7 +453,32 @@ try {
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("table")).toHaveCount(0);
 
-  await page.goto(`${origin}/evidence`);
+  const mainNavigation = page.getByRole("navigation", {
+    name: "Navigation",
+    exact: true,
+  });
+  await expect(mainNavigation.getByRole("link")).toHaveCount(5);
+  await expect(
+    mainNavigation.getByRole("link", { name: "Methodology" })
+  ).toHaveCount(0);
+  await expect(
+    mainNavigation.getByRole("link", { name: "Model performance" })
+  ).toHaveCount(0);
+  await mainNavigation
+    .getByRole("link", { name: "Project information" })
+    .click();
+  await expect(page).toHaveURL(/\/about$/);
+  const referenceLinks = page.getByRole("navigation", {
+    name: "Research and safeguards",
+  });
+  await expect(referenceLinks.getByRole("link")).toHaveCount(6);
+  await referenceLinks.getByRole("link", { name: "Model performance" }).click();
+  await expect(page).toHaveURL(/\/performance$/);
+  await mainNavigation
+    .getByRole("link", { name: "Project information" })
+    .click();
+  await referenceLinks.getByRole("link", { name: "Evidence ledger" }).click();
+  await expect(page).toHaveURL(/\/evidence$/);
   await page.getByRole("button", { name: /^Conditional/ }).click();
   await expect(
     page.getByRole("button", { name: /^Conditional/ })
@@ -472,11 +497,17 @@ try {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await audit(page, "open mobile navigation");
-  await page
-    .getByRole("dialog")
-    .getByRole("link", { name: "Methodology" })
+  const mobileNavigation = page.getByRole("dialog").getByRole("navigation");
+  await expect(mobileNavigation.getByRole("link")).toHaveCount(5);
+  await expect(
+    mobileNavigation.getByRole("link", { name: "Methodology" })
+  ).toHaveCount(0);
+  await mobileNavigation
+    .getByRole("link", { name: "Project information" })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/about$/);
+  await referenceLinks.getByRole("link", { name: "Methodology" }).click();
   await expect(page).toHaveURL(/\/methodology$/);
   assert.deepEqual(calls, {
     analysis: 2,

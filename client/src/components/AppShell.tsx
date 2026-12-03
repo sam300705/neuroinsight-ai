@@ -1,18 +1,12 @@
 import {
   Activity,
-  BookOpen,
   ChevronRight,
   CircleHelp,
-  ClipboardCheck,
-  FileSearch,
-  FlaskConical,
   History,
   Languages,
   LayoutGrid,
   Menu,
   ScanLine,
-  ShieldCheck,
-  TriangleAlert,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -25,6 +19,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { projectLinks } from "@/lib/projectLinks";
 
 const work = [
   { href: "/", key: "home", icon: LayoutGrid },
@@ -33,23 +28,22 @@ const work = [
   { href: "/history", key: "history", icon: History },
 ] as const;
 
-const research = [
-  { href: "/methodology", key: "methodology", icon: FlaskConical },
-  { href: "/performance", key: "performance", icon: BookOpen },
-  { href: "/evidence", key: "evidence", icon: FileSearch },
-  { href: "/limitations", key: "limitations", icon: TriangleAlert },
-  { href: "/responsible-use", key: "responsible", icon: ShieldCheck },
-  { href: "/verify", key: "verify", icon: ClipboardCheck },
-  { href: "/about", key: "about", icon: CircleHelp },
-] as const;
-
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
   const hindi = language === "hi";
   const workspace = hindi ? "शोध कार्यस्थल" : "Research workspace";
-  const active = [...work, ...research].find(item => item.href === location);
+  const projectPage = projectLinks.find(item => item.href === location);
+  const active = work.find(item => item.href === location) ?? projectPage;
+  const pageName =
+    location === "/about"
+      ? t("about")
+      : active
+        ? t(active.key)
+        : hindi
+          ? "पृष्ठ नहीं मिला"
+          : "Page not found";
 
   const brand = (
     <Link href="/" className="workspace-brand" onClick={() => setOpen(false)}>
@@ -70,26 +64,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navigation = (
     <nav className="workspace-nav" aria-label={t("navigation")}>
-      {[
-        { title: hindi ? "कार्यस्थल" : "Workspace", items: work },
-        { title: hindi ? "शोध" : "Research", items: research },
-      ].map(group => (
-        <div className="workspace-nav-group" key={group.title}>
-          <p>{group.title}</p>
-          {group.items.map(({ href, key, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="workspace-nav-link"
-              aria-current={location === href ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={17} aria-hidden="true" />
-              <span>{t(key)}</span>
-            </Link>
-          ))}
-        </div>
-      ))}
+      <div className="workspace-nav-group">
+        {work.map(({ href, key, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="workspace-nav-link"
+            aria-current={location === href ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            <Icon size={17} aria-hidden="true" />
+            <span>{t(key)}</span>
+          </Link>
+        ))}
+      </div>
+      <div className="workspace-project-nav">
+        <Link
+          href="/about"
+          className="workspace-nav-link"
+          aria-current={location === "/about" ? "page" : undefined}
+          data-section-active={projectPage ? "true" : undefined}
+          onClick={() => setOpen(false)}
+        >
+          <CircleHelp size={17} aria-hidden="true" />
+          <span>{t("about")}</span>
+        </Link>
+      </div>
     </nav>
   );
 
@@ -113,13 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="workspace-breadcrumb">
             <span>{workspace}</span>
             <ChevronRight size={14} aria-hidden="true" />
-            <strong>
-              {active
-                ? t(active.key)
-                : hindi
-                  ? "पृष्ठ नहीं मिला"
-                  : "Page not found"}
-            </strong>
+            <strong>{pageName}</strong>
           </div>
           <div className="workspace-topbar-actions">
             <Button
@@ -158,7 +152,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
         <footer className="workspace-footer">
           <span>{t("academic")}</span>
-          <Link href="/responsible-use">{t("responsible")}</Link>
         </footer>
       </div>
     </div>
