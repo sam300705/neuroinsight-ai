@@ -109,7 +109,7 @@ export function V32Result({ analysis, previewUrl }: Props) {
     <>
       <section className="workspace-enter workspace-enter-next grid items-start gap-4 lg:grid-cols-[1.32fr_1fr]">
         <div className="workspace-viewer">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-4 py-3 sm:px-5">
+          <div className="workspace-viewer-bar flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
             <h2 className="font-semibold">{text.slice}</h2>
             {overlay && previewUrl && (
               <button
@@ -143,7 +143,7 @@ export function V32Result({ analysis, previewUrl }: Props) {
                   />
                 )}
               </div>
-              <figcaption className="flex flex-wrap justify-between gap-2 border-t border-white/15 px-4 py-3 text-sm text-[var(--viewer-muted)] sm:px-5">
+              <figcaption className="workspace-viewer-bar flex flex-wrap justify-between gap-2 border-t px-4 py-3 text-sm text-[var(--viewer-muted)] sm:px-5">
                 <span aria-live="polite">
                   {showingOverlay ? text.outline : text.original}
                 </span>

@@ -241,7 +241,7 @@ export default function Analyse() {
 
           {serviceError && (
             <div
-              className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900"
+              className="workspace-reveal rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900"
               role="alert"
             >
               <h3 className="font-semibold">{text.validationFailed}</h3>

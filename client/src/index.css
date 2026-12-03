@@ -19,6 +19,10 @@
   --workspace-radius: 18px;
   --workspace-panel-padding: 24px;
   --workspace-edge: clamp(16px, 5.56vw, 80px);
+  --workspace-surface-shadow: 0 1px 2px rgb(20 37 31 / 0.05), 0 8px 22px rgb(20 37 31 / 0.055);
+  --workspace-viewer-chrome: #1a2b26;
+  --workspace-ease: cubic-bezier(.22, .68, 0, 1);
+  --workspace-quick: 160ms;
 }
 .workspace-shell {
   min-height: 100vh;
@@ -34,10 +38,15 @@
   border: 1px solid var(--workspace-line);
   border-radius: 14px;
   backdrop-filter: blur(14px);
+  box-shadow: var(--workspace-surface-shadow);
+}
+.workspace-brand-mark {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 2px 5px rgb(20 37 31 / 14%);
 }
 .workspace-nav-link[aria-current="page"] {
   background: var(--workspace-soft);
   color: var(--workspace-accent);
+  box-shadow: inset 0 0 0 1px rgb(20 84 74 / 10%);
 }
 .workspace-shell :focus-visible {
   outline: 2px solid var(--workspace-accent);
@@ -81,11 +90,11 @@
   padding: .65rem 1rem;
   font-size: .875rem;
   font-weight: 600;
-  transition: background-color 130ms ease;
 }
 .workspace-action-primary {
   background: var(--workspace-accent);
   color: var(--viewer-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 5px rgb(20 37 31 / 14%);
 }
 .workspace-action-primary:hover:enabled,
 a.workspace-action-primary:hover {
@@ -95,6 +104,7 @@ a.workspace-action-primary:hover {
   background: var(--workspace-line);
   color: var(--workspace-muted);
   cursor: not-allowed;
+  box-shadow: none;
 }
 .workspace-action-secondary {
   background: var(--workspace-soft);
@@ -108,12 +118,27 @@ a.workspace-action-secondary:hover {
   border: 1px solid var(--workspace-line);
   border-radius: var(--workspace-radius);
   background: var(--workspace-paper);
+  box-shadow: var(--workspace-surface-shadow);
 }
 .workspace-viewer {
   overflow: hidden;
   border-radius: var(--workspace-radius);
   background: var(--workspace-viewer);
   color: var(--viewer-ink);
+  box-shadow: 0 1px 2px rgb(16 28 26 / 15%), 0 14px 32px rgb(16 28 26 / 15%);
+}
+.workspace-viewer-bar {
+  background: var(--workspace-viewer-chrome);
+  border-color: rgb(239 250 243 / 17%);
+}
+.workspace-viewer-toggle[aria-pressed="true"] {
+  background: #334b41;
+  border-color: rgb(239 250 243 / 43%);
+}
+.workspace-upload:focus-within,
+.workspace-upload[data-dragging="true"] {
+  border-color: var(--workspace-accent);
+  background: var(--workspace-soft);
 }
 .workspace-heading h1 {
   font-size: clamp(2rem, 3.6vw, 2.625rem);
@@ -163,43 +188,53 @@ a.workspace-action-secondary:hover {
 
 @media (prefers-reduced-motion: no-preference) {
   .workspace-enter {
-    animation: workspace-arrive 360ms cubic-bezier(.2, .7, .2, 1) both;
+    animation: workspace-arrive 320ms var(--workspace-ease) backwards;
   }
-  .workspace-enter-next { animation-delay: 60ms; }
-  .workspace-enter-last { animation-delay: 115ms; }
+  .workspace-enter-next { animation-delay: 45ms; }
+  .workspace-enter-last { animation-delay: 85ms; }
   .workspace-reveal,
   details[open] > .workspace-disclosure {
-    animation: workspace-arrive 210ms ease-out both;
+    animation: workspace-arrive 190ms var(--workspace-ease) backwards;
+  }
+  .workspace-action,
+  .workspace-nav-link,
+  .workspace-upload,
+  .workspace-viewer-toggle {
+    transition:
+      background-color var(--workspace-quick) var(--workspace-ease),
+      border-color var(--workspace-quick) var(--workspace-ease),
+      box-shadow var(--workspace-quick) var(--workspace-ease),
+      color var(--workspace-quick) var(--workspace-ease);
+  }
+  .workspace-action-primary:is(a, :enabled):hover {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 3px 9px rgb(20 37 31 / 19%);
   }
   .workspace-action-forward svg {
-    transition: transform 180ms cubic-bezier(.2, .7, .2, 1);
+    transition: transform var(--workspace-quick) var(--workspace-ease);
   }
   .workspace-action-forward:is(:hover, :focus-visible) svg {
     transform: translateX(3px);
   }
   .workspace-outline {
-    transition: opacity 180ms ease-out;
-  }
-  .workspace-viewer-toggle {
-    transition: background-color 160ms ease-out, border-color 160ms ease-out;
+    transition: opacity var(--workspace-quick) ease-out;
   }
   .workspace-activity::before {
-    animation: workspace-activity-sweep 1.3s ease-in-out infinite;
+    animation: workspace-activity-sweep 1.25s ease-in-out infinite;
   }
   @media (max-width: 767px) {
     .workspace-mobile-menu {
-      animation: workspace-menu-arrive 190ms cubic-bezier(.2, .7, .2, 1) both;
+      animation: workspace-menu-arrive 200ms var(--workspace-ease) backwards;
     }
   }
 }
 
 @keyframes workspace-arrive {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: .82; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes workspace-menu-arrive {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: .82; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes workspace-activity-sweep {
   from { transform: translateX(-105%); }

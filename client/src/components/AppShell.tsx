@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex shrink-0 items-center gap-2.5 rounded-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--workspace-accent)]"
             onClick={() => setOpen(false)}
           >
-            <span className="grid size-9 place-items-center rounded-xl bg-[var(--workspace-accent)] text-[var(--viewer-ink)]">
+            <span className="workspace-brand-mark grid size-9 place-items-center rounded-xl bg-[var(--workspace-accent)] text-[var(--viewer-ink)]">
               <BrainCircuit className="size-5" aria-hidden="true" />
             </span>
             <span>

@@ -56,7 +56,7 @@ export default function Home() {
           </div>
         </div>
         <figure className="workspace-viewer workspace-enter workspace-enter-next">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+          <div className="workspace-viewer-bar flex items-center justify-between gap-3 border-b px-4 py-3">
             <span className="text-sm font-semibold">
               {hindi ? "अक्षीय MRI स्लाइस" : "Axial MRI slice"}
             </span>
@@ -74,7 +74,7 @@ export default function Home() {
             fetchPriority="high"
             className="h-[220px] w-full object-contain sm:h-[300px]"
           />
-          <figcaption className="border-t border-white/10 px-4 py-3 text-xs text-[var(--viewer-muted)]">
+          <figcaption className="workspace-viewer-bar border-t px-4 py-3 text-xs text-[var(--viewer-muted)]">
             {hindi ? "इनपुट का कृत्रिम उदाहरण" : "Synthetic input illustration"}
           </figcaption>
         </figure>
