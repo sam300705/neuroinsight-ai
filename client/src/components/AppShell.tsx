@@ -1,14 +1,166 @@
-import { BrainCircuit, ChevronRight, Languages, Menu, X } from "lucide-react";
-import { useState } from "react";
+import {
+  Activity,
+  BookOpen,
+  ChevronRight,
+  CircleHelp,
+  ClipboardCheck,
+  FileSearch,
+  FlaskConical,
+  History,
+  Languages,
+  LayoutGrid,
+  Menu,
+  ScanLine,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { AcademicDisclaimer } from "./ResearchDisclaimers";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-type NavItem = { href: string; key: "home" | "analyze" | "results" | "history" | "methodology" | "performance" | "limitations" | "responsible" | "about" };
-const navigation: NavItem[] = [{ href: "/", key: "home" }, { href: "/analyse", key: "analyze" }, { href: "/results", key: "results" }, { href: "/history", key: "history" }, { href: "/methodology", key: "methodology" }, { href: "/performance", key: "performance" }, { href: "/limitations", key: "limitations" }, { href: "/responsible-use", key: "responsible" }, { href: "/about", key: "about" }];
+const work = [
+  { href: "/", key: "home", icon: LayoutGrid },
+  { href: "/analyse", key: "analyze", icon: ScanLine },
+  { href: "/results", key: "results", icon: Activity },
+  { href: "/history", key: "history", icon: History },
+] as const;
 
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation(); const [open, setOpen] = useState(false); const { language, setLanguage, t } = useLanguage(); const active = navigation.find(item => item.href === location) ?? navigation[0];
-  const links = (mobile = false) => <nav aria-label={t("navigation")} className={mobile ? "grid gap-1" : "grid gap-1.5"}>{navigation.map(item => { const selected = location === item.href; return <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${selected ? "bg-teal-800 text-white" : "text-slate-600 hover:bg-teal-50 hover:text-teal-950"}`} aria-current={selected ? "page" : undefined}><span>{t(item.key)}</span><ChevronRight className={`size-4 ${selected ? "text-teal-100" : "text-slate-300 group-hover:text-teal-700"}`} aria-hidden="true" /></Link>; })}</nav>;
-  return <div className="min-h-screen bg-[#f4f7f7] text-slate-900"><a href="#main-content" className="sr-only z-50 rounded-b-lg bg-teal-800 px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-0">{t("skip")}</a><header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur"><div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-4 sm:px-6"><Link href="/" className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><span className="grid size-9 place-items-center rounded-xl bg-teal-800 text-white shadow-sm"><BrainCircuit className="size-5" aria-hidden="true" /></span><span><span className="block text-sm font-semibold tracking-tight">NeuroInsight AI</span><span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-teal-700">Research workspace</span></span></Link><div className="flex items-center gap-2"><button type="button" onClick={() => setLanguage(language === "en" ? "hi" : "en")} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700" aria-label={t("switchLanguage")}><Languages className="size-4" aria-hidden="true" />{t("language")}</button><button type="button" className="grid size-10 place-items-center rounded-lg border border-slate-200 text-slate-700 md:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-navigation" aria-label={t("toggleNavigation")}>{open ? <X className="size-5" /> : <Menu className="size-5" />}</button></div></div><div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-[11px] font-medium leading-4 text-amber-950 md:hidden" role="note">{t("academic")}</div></header>{open && <div id="mobile-navigation" className="border-b border-slate-200 bg-white px-4 py-4 shadow-lg md:hidden">{links(true)}</div>}<div className="mx-auto grid max-w-[1500px] md:grid-cols-[230px_minmax(0,1fr)]"><aside className="sticky top-16 hidden h-[calc(100vh-4rem)] border-r border-slate-200 bg-white p-4 md:block"><p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("navigation")}</p>{links()}<div className="mt-6 border-t border-slate-100 pt-5"><AcademicDisclaimer compact /></div></aside><main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 focus:outline-none sm:px-6 lg:px-9 lg:py-8"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-teal-700">{t(active.key)}</p>{children}</main></div></div>;
+const research = [
+  { href: "/methodology", key: "methodology", icon: FlaskConical },
+  { href: "/performance", key: "performance", icon: BookOpen },
+  { href: "/evidence", key: "evidence", icon: FileSearch },
+  { href: "/limitations", key: "limitations", icon: TriangleAlert },
+  { href: "/responsible-use", key: "responsible", icon: ShieldCheck },
+  { href: "/verify", key: "verify", icon: ClipboardCheck },
+  { href: "/about", key: "about", icon: CircleHelp },
+] as const;
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const [open, setOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
+  const hindi = language === "hi";
+  const workspace = hindi ? "शोध कार्यस्थल" : "Research workspace";
+  const active = [...work, ...research].find(item => item.href === location);
+
+  const brand = (
+    <Link href="/" className="workspace-brand" onClick={() => setOpen(false)}>
+      <span className="workspace-mark">
+        <img
+          src="/assets/icons8-line-awesome-brain.svg"
+          width={21}
+          height={21}
+          alt=""
+        />
+      </span>
+      <span>
+        <strong>NeuroInsight AI</strong>
+        <small>{workspace}</small>
+      </span>
+    </Link>
+  );
+
+  const navigation = (
+    <nav className="workspace-nav" aria-label={t("navigation")}>
+      {[
+        { title: hindi ? "कार्यस्थल" : "Workspace", items: work },
+        { title: hindi ? "शोध" : "Research", items: research },
+      ].map(group => (
+        <div className="workspace-nav-group" key={group.title}>
+          <p>{group.title}</p>
+          {group.items.map(({ href, key, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className="workspace-nav-link"
+              aria-current={location === href ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={17} aria-hidden="true" />
+              <span>{t(key)}</span>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="workspace-shell">
+      <a href="#main-content" className="workspace-skip">
+        {t("skip")}
+      </a>
+      <aside className="workspace-sidebar">
+        {brand}
+        {navigation}
+        <div className="workspace-sidebar-footer">
+          <span className="workspace-status-dot" aria-hidden="true" />
+          <span>{hindi ? "शैक्षणिक शोध" : "Academic research"}</span>
+          <small>v3.2</small>
+        </div>
+      </aside>
+      <div className="workspace-body">
+        <header className="workspace-topbar">
+          <div className="workspace-mobile-brand">{brand}</div>
+          <div className="workspace-breadcrumb">
+            <span>{workspace}</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong>
+              {active
+                ? t(active.key)
+                : hindi
+                  ? "पृष्ठ नहीं मिला"
+                  : "Page not found"}
+            </strong>
+          </div>
+          <div className="workspace-topbar-actions">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t("switchLanguage")}
+              onClick={() => setLanguage(hindi ? "en" : "hi")}
+            >
+              <Languages aria-hidden="true" />
+              <span lang={hindi ? "en" : "hi"}>{t("language")}</span>
+            </Button>
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  className="workspace-menu-trigger"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("toggleNavigation")}
+                >
+                  <Menu aria-hidden="true" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="workspace-menu">
+                <SheetTitle className="sr-only">{t("navigation")}</SheetTitle>
+                <SheetDescription className="sr-only">
+                  {workspace}
+                </SheetDescription>
+                {brand}
+                {navigation}
+              </SheetContent>
+            </Sheet>
+          </div>
+        </header>
+        <main id="main-content" tabIndex={-1} className="workspace-main">
+          {children}
+        </main>
+        <footer className="workspace-footer">
+          <span>{t("academic")}</span>
+          <Link href="/responsible-use">{t("responsible")}</Link>
+        </footer>
+      </div>
+    </div>
+  );
 }

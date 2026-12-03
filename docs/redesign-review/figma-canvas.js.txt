@@ -1,0 +1,155 @@
+const palette = $fig.varCollection({name:'NeuroInsight / Color',modes:['Light']});
+const colors = Object.fromEntries(Object.entries({
+  canvas:'#F4F6FA', surface:'#FFFFFF', ink:'#16233B', secondary:'#4C5B73',
+  line:'#D9E1ED', accent:'#174AC6', tint:'#EAF0FF', viewer:'#0C1322',
+  viewerLine:'#2D3A50', viewerText:'#B7C5D9', warning:'#874705', warm:'#FFF7E9'
+}).map(([name,value])=>[name,palette.colorVar({name:'color/'+name,values:{Light:value}})]));
+const solid = c => [{type:'SOLID',color:c}];
+const fill = name => solid(colors[name]);
+const txt=(characters,x,y,fontSize=14,tone='ink',style='Regular',width)=>$fig.text({
+ name:characters.split('\n')[0],characters,x,y,fontSize,fontName:{family:'Inter',style},fills:fill(tone),...(width?{width,textAutoResize:'HEIGHT'}:{})
+});
+const rect=(name,x,y,width,height,tone='surface',radius=0,stroke)=>$fig.rectangle({name,x,y,width,height,cornerRadius:radius,fills:fill(tone),...(stroke?{strokes:fill(stroke),strokeWeight:1}:{})});
+const group=(name,x,y,width,height,tone,children=[],radius=0,stroke)=>$fig.frame({name,x,y,width,height,cornerRadius:radius,fills:tone?fill(tone):[],clipsContent:false,...(stroke?{strokes:fill(stroke),strokeWeight:1}:{})},children);
+const rule=(x,y,width)=>rect('Divider',x,y,width,1,'line');
+const button = $fig.variants({name:'Action button'},[
+ $fig.component({name:'Priority=Primary',width:170,height:44,cornerRadius:9,fills:fill('accent')},[txt('Analyse a scan   ↗',16,13,14,'surface','Medium').textProp('Label')]),
+ $fig.component({name:'Priority=Secondary',width:170,height:44,cornerRadius:9,fills:fill('surface'),strokes:fill('line'),strokeWeight:1},[txt('Methodology   →',16,13,14,'ink','Medium').textProp('Label')])
+]);
+const action=(x,y,priority,label)=>$fig.instance(button,{x,y,props:{Priority:priority,Label:label}});
+const nav=['Overview','Analyse','Results','History','Methodology','Performance','Evidence ledger','Limitations','Responsible use','Verify passport','About'];
+const shell=(title,active,children,x,y,w=1440,h=1060)=>group(title,x,y,w,h,'canvas',[
+ rect('Navigation surface',0,0,230,h,'surface'), rect('Navigation border',230,0,1,h,'line'),
+ rect('Brand tile',21,23,34,34,'accent',9), txt('N',31,29,18,'surface','Bold'),
+ txt('NeuroInsight AI',65,24,15,'ink','Bold'),txt('RESEARCH WORKSPACE',65,45,9,'secondary','Medium'),
+ txt('WORKSPACE',22,104,10,'secondary','Bold'), txt('RESEARCH',22,309,10,'secondary','Bold'),
+ ...nav.flatMap((label,i)=>{const top=i<4?125+i*40:330+(i-4)*40;return [
+ ...(label===active?[rect('Active navigation',12,top,205,35,'tint',8)]:[]),
+ txt(label,44,top+8,13,label===active?'accent':'secondary',label===active?'Semi Bold':'Medium')
+ ];}),
+ rect('Top bar',231,0,w-231,66,'surface'),rule(231,65,w-231),
+ txt('Research workspace  /  '+active,267,25,13,'secondary','Medium'),
+ txt('English   ·   हिन्दी',w-152,25,13,'ink','Medium'),
+ txt('Academic and research use only · Not a medical diagnosis',268,h-43,12,'secondary'),
+ ...children
+]);
+const block=(label,detail,x,y,w)=>group(label,x,y,w,103,'surface',[txt(label,22,18,18,'ink','Semi Bold'),txt(detail,22,49,14,'secondary','Regular',w-44)],14,'line');
+const header=(eyebrow,title,detail)=>[txt(eyebrow,270,105,11,'accent','Bold'),txt(title,270,130,43,'ink','Bold'),txt(detail,270,196,15,'secondary','Regular',910)];
+const scan=(x,y,w,h,label)=>group('MRI viewer',x,y,w,h,'viewer',[
+ txt('▣  '+label,18,18,12,'viewerText','Semi Bold'),
+ rect('Scan field',16,52,w-32,h-100,'viewer',8,'viewerLine'),
+ txt('L',29,h/2,11,'viewerText'),txt('R',w-43,h/2,11,'viewerText'),
+ txt('AXIAL VIEW',18,h-26,10,'viewerText','Medium'),
+ txt('2D SLICE',w-68,h-26,10,'viewerText','Medium')
+],16);
+const home=shell('01 · Overview','Overview',[
+ txt('NEUROIMAGING RESEARCH',270,124,12,'accent','Bold'),
+ txt('A clearer view\nof brain MRI.',270,150,61,'ink','Bold'),
+ txt('Review a 2D MRI slice with an experimental classifier, a predicted outline and evidence that puts the results in context.',272,312,16,'secondary','Regular',460),
+ action(272,394,'Primary','Analyse a scan   ↗'),action(454,394,'Secondary','Methodology   →'),
+ scan(785,104,606,398,'Illustrative MRI'),
+ rule(270,539,1120), txt('Research workflow',271,569,28,'ink','Bold'),
+ ...['Select an authorised image','Review the model output','Inspect the supporting evidence'].map((title,i)=>block(title,['Use a de-identified PNG or JPEG research image.','See classification, uncertainty and the predicted outline.','Compare attention and outline, then review study limits.'][i],270+i*376,618,360)),
+ txt('Current capabilities',271,761,27,'ink','Bold'),
+ block('Mode A · Available','Four-class classification and an experimental 2D outline.',270,806,550),
+ block('Mode B · Unavailable','Full-volume segmentation and physical measurements are unavailable.',838,806,550)
+],0,0);
+const analyse=shell('02 · Analyse','Analyse',[
+ ...header('SCAN WORKFLOW','Analyse an MRI scan','Use an authorised, non-sensitive PNG or JPEG research image.'),
+ group('Upload workspace',270,249,735,520,'surface',[
+  txt('Scan input',24,21,22,'ink','Bold'),txt('Mode A · 2D classification',24,60,14,'secondary'),
+  rule(24,93,687),txt('□  I confirm this is an authorised research image.',24,113,15,'ink','Medium'),
+  rect('Upload area',24,165,687,219,'canvas',12,'line'),txt('Choose an MRI file',259,249,20,'ink','Semi Bold'),
+  txt('PNG or JPEG',321,287,13,'secondary'),action(531,428,'Primary','Validate and continue')
+ ],16,'line'),
+ group('Input guidance',1030,249,360,370,'surface',[
+  txt('Input requirements',22,22,20,'ink','Bold'),rule(22,63,316),
+  txt('Accepted files',22,87,13,'accent','Semi Bold'),txt('A single 2D PNG or JPEG MRI slice.',22,112,14,'secondary','Regular',300),
+  txt('Research data only',22,162,13,'accent','Semi Bold'),txt('Exclude patient images and personal information.',22,187,14,'secondary','Regular',300),
+  txt('Scope',22,248,13,'accent','Semi Bold'),txt('No DICOM or NIfTI volumes. Mode B is unavailable.',22,273,14,'secondary','Regular',300)
+ ],16,'line')
+],1500,0);
+const results=shell('03 · Results','Results',[
+ ...header('RESULT REVIEW','Analysis results','Review the combined result alongside classifier attention and the predicted outline.'),
+ scan(270,249,634,424,'MRI review'),
+ group('Result interpretation',926,249,464,424,'surface',[
+  txt('Combined finding',22,22,22,'ink','Bold'),txt('Manual review recommended',22,62,14,'warning','Semi Bold'),rule(22,100,420),
+  txt('Classification',22,121,14,'ink','Semi Bold'),txt('Experimental model output',22,149,15,'secondary'),
+  txt('Classifier attention',22,209,14,'ink','Semi Bold'),txt('Qualitative Grad-CAM evidence',22,237,15,'secondary'),
+  txt('Predicted outline',22,295,14,'ink','Semi Bold'),txt('2D image-space estimate',22,323,15,'secondary')
+ ],16,'line'),
+ block('Research report','Download or save derived evidence when a signed receipt is available.',270,696,552),
+ block('Research assistant','Ask about methods, scope, scores or uncertainty in English or Hindi.',839,696,551)
+],3000,0);
+const history=shell('04 · History','History',[
+ ...header('RESEARCH RECORDS','Scan history','Review your saved results and owner-scoped report artifacts.'),
+ group('History table',270,249,1120,443,'surface',[
+  txt('Saved analyses',24,24,22,'ink','Bold'),rule(24,66,1072),
+  ...['Analysis','Finding','Saved','Actions'].map((s,i)=>txt(s,[24,441,715,940][i],85,13,'secondary','Semi Bold')),
+  ...[0,1,2].flatMap(i=>[rule(24,121+i*71,1072),txt('Research scan',24,141+i*71,15,'ink','Medium'),txt('Experimental result',441,141+i*71,14,'secondary'),txt('Saved by you',715,141+i*71,14,'secondary'),txt('View report   ↗',940,141+i*71,14,'accent','Medium')])
+ ],16,'line')
+],4500,0);
+const mobile=group('Mobile · Overview',0,1140,390,844,'canvas',[
+ rect('Mobile navigation',0,0,390,61,'surface'),rect('Brand tile',16,14,33,33,'accent',9),txt('N',25,19,18,'surface','Bold'),txt('NeuroInsight AI',60,20,15,'ink','Bold'),txt('Menu',328,21,13,'secondary','Medium'),
+ txt('NEUROIMAGING RESEARCH',19,92,10,'accent','Bold'),txt('A clearer view\nof brain MRI.',19,117,40,'ink','Bold'),
+ txt('Review an experimental 2D MRI classification and the evidence behind it.',19,225,15,'secondary','Regular',350),
+ action(19,294,'Primary','Analyse a scan   ↗'),scan(17,367,356,324,'Illustrative MRI'),
+ txt('Research workflow',19,726,25,'ink','Bold'),txt('Select an authorised image',19,775,14,'secondary','Medium')
+],16,'line');
+const mobileAnalyse=group('Mobile · Analyse',430,1140,390,844,'canvas',[
+ rect('Mobile navigation',0,0,390,61,'surface'),rect('Brand tile',16,14,33,33,'accent',9),txt('N',25,19,18,'surface','Bold'),txt('NeuroInsight AI',60,20,15,'ink','Bold'),txt('Menu',328,21,13,'secondary','Medium'),
+ txt('SCAN WORKFLOW',19,91,10,'accent','Bold'),txt('Analyse an MRI scan',19,115,31,'ink','Bold'),txt('Use an authorised PNG or JPEG research image.',19,163,15,'secondary','Regular',350),
+ group('Upload workspace',17,221,356,436,'surface',[txt('Scan input',17,16,20,'ink','Bold'),txt('Mode A · 2D classification',17,49,13,'secondary'),rule(17,78,322),txt('□   I confirm this is an authorised image.',17,95,13,'ink','Medium'),rect('Upload area',17,140,322,179,'canvas',10,'line'),txt('Choose an MRI file',97,217,17,'ink','Semi Bold'),action(168,353,'Primary','Validate and continue')],14,'line'),
+ txt('Input requirements',18,692,21,'ink','Bold'),txt('One non-sensitive 2D PNG or JPEG slice.',18,728,14,'secondary','Regular',350)
+],16,'line');
+
+const secondary = [
+  ['05 · Methodology','Methodology','Methodology and safeguards','The v3.2 pipeline combines separate classification and 2D outline ensembles.',[
+    ['Verify handoff integrity','Check published digests before using model artifacts.'],
+    ['Validate the input','Accept a single authorised 2D MRI slice.'],
+    ['Review disagreements','Keep the four-way classifier decision and the 2D estimate distinct.']
+  ]],
+  ['06 · Performance','Performance','Model and pipeline details','Review the active model configuration and the evaluation boundaries.',[
+    ['Classification ensemble','The v3.2 research mode uses the EfficientNetV2-S ensemble.'],
+    ['2D outline ensemble','The experimental outline is expressed in image-space pixels.'],
+    ['Mode B remains unavailable','No volumetric metrics or physical measurements are available.']
+  ]],
+  ['07 · Evidence ledger','Evidence ledger','Research evidence ledger','Inspect the historical EXP-005 claims, evidence and applicability boundaries.',[
+    ['Evidence filters','All evidence · Demonstrated · Conditional · Not established'],
+    ['Evidence claims','Report the supporting record alongside its claim boundary.'],
+    ['Provenance graph','Trace data, experiment, calibration and runtime relationships.']
+  ]],
+  ['08 · Limitations','Limitations','Limitations and responsible use','Review what the model output can establish in an academic experiment.',[
+    ['Interpretation boundaries','The workspace is an academic proof of concept.'],
+    ['Grad-CAM evidence','Classifier attribution is qualitative; outline estimates are separate.'],
+    ['Physical measurements','The released Mode A output is limited to source-image pixels.']
+  ]],
+  ['09 · Responsible use','Responsible use','Responsible use, privacy, and collaboration','Read the scope and data-handling notes before submitting an image.',[
+    ['Privacy and data lifecycle','Optional history contains derived results and account-scoped references.'],
+    ['Acceptable use','Use authorised non-sensitive research inputs.'],
+    ['Research collaboration','Preserve the academic scope and surface uncertainty.']
+  ]],
+  ['10 · Verify passport','Verify passport','Verify a research passport','Inspect a passport and compare a source fingerprint in your browser.',[
+    ['Research passport JSON','Choose passport'],
+    ['Source image fingerprint','Choose source image after loading a passport.'],
+    ['Verification details','Review schema and exact SHA-256 match status.']
+  ]],
+  ['11 · About','About','About NeuroInsight AI','A final-year academic research prototype for explainable brain MRI analysis.',[
+    ['Research focus','Make methods, uncertainty and limitations visible.'],
+    ['Technical implementation','React workspace with an independent FastAPI inference service.'],
+    ['Academic scope','Results are experimental and require qualified human interpretation.']
+  ]],
+  ['12 · Page not found','', 'Page not found','The requested route is unavailable.',[
+    ['Return to overview','Continue in the research workspace.']
+  ]]
+].map(([name,active,title,detail,rows],i)=>shell(name,active,[
+ ...header('RESEARCH WORKSPACE',title,detail),
+ group('Page content',270,250,1120,470,'surface',rows.flatMap(([label,description],j)=>[
+   ...(j?[rule(24,126*j,1072)]:[]),
+   txt(label,24,28+j*126,21,'ink','Semi Bold'),
+   txt(description,24,65+j*126,15,'secondary','Regular',1020)
+ ]),16,'line')
+],1500*(i%4),2350+1160*Math.floor(i/4)));
+await $fig.done();
+button.node.x=900;button.node.y=1150;
+return {overview:home.node.id,analyse:analyse.node.id,results:results.node.id,history:history.node.id,mobile:mobile.node.id,mobileAnalyse:mobileAnalyse.node.id,button:button.node.id, secondary:secondary.map(frame=>frame.node.id)};

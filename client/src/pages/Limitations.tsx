@@ -1,5 +1,42 @@
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { AcademicDisclaimer } from "@/components/ResearchDisclaimers";
+import { PageIntro, ResearchPage } from "@/components/ResearchPage";
 import { copyFor } from "@/contexts/pageCopy";
 import { useLanguage } from "@/contexts/LanguageContext";
-export default function Limitations() { const { language } = useLanguage(); const text = copyFor(language).limitations; return <div className="mx-auto max-w-5xl space-y-6"><div><h1 className="text-3xl font-semibold tracking-tight">{text.title}</h1><p className="mt-3 max-w-3xl leading-7 text-slate-600">{text.intro}</p></div><AcademicDisclaimer /><section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><ul className="space-y-4">{text.items.map(item => <li key={item} className="flex gap-3 text-sm leading-6 text-slate-700"><AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" />{item}</li>)}</ul></section><section className="rounded-2xl bg-emerald-50 p-6 text-emerald-950"><div className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-emerald-700" /><p className="text-sm leading-6">{text.conclusion}</p></div></section></div>; }
+
+export default function Limitations() {
+  const { language } = useLanguage();
+  const text = copyFor(language).limitations;
+  return (
+    <ResearchPage>
+      <PageIntro title={text.title} description={text.intro} />
+      <div className="research-reading-grid">
+        <section className="research-panel research-panel-pad">
+          <h2 className="research-section-heading mb-5">
+            {language === "hi"
+              ? "व्याख्या की सीमाएँ"
+              : "Interpretation boundaries"}
+          </h2>
+          <ul className="research-list">
+            {text.items.map(item => (
+              <li key={item} className="flex gap-3">
+                <TriangleAlert
+                  className="mt-0.5 size-5 shrink-0 text-amber-800"
+                  aria-hidden="true"
+                />
+                <p className="research-copy">{item}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <aside className="research-panel research-panel-pad">
+          <span className="research-icon">
+            <ShieldAlert aria-hidden="true" />
+          </span>
+          <p className="research-copy my-4">{text.conclusion}</p>
+          <AcademicDisclaimer compact />
+        </aside>
+      </div>
+    </ResearchPage>
+  );
+}
