@@ -1,5 +1,7 @@
-import { BrainCircuit, Languages, Menu, ShieldCheck, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { BrainCircuit, Languages, Menu, MessageCircle, ShieldCheck, X } from "lucide-react";
+import { lazy, Suspense, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { retryRouteImport } from "@/lib/routeImport";
 import { Link, useLocation } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAnalysis } from "@/contexts/AnalysisContext";
@@ -11,6 +13,55 @@ const referenceLinks = [
   { href: "/responsible-use", key: "responsible" },
   { href: "/about", key: "about" },
 ] as const;
+
+
+const LazyChatPanel = lazy(() => retryRouteImport(() => import("@/components/ChatPanel").then(module => ({ default: module.ChatPanel }))));
+
+function ResearchAssistantLauncher() {
+  const { language, setLanguage } = useLanguage();
+  const hindi = language === "hi";
+  const label = hindi ? "शोध सहायक" : "Research Assistant";
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          onClick={event => {
+            // Reuse the existing inline results assistant instead of mounting duplicate IDs.
+            const existing = document.getElementById("research-assistant");
+            if (existing) {
+              event.preventDefault();
+              existing.scrollIntoView({ block: "start" });
+              existing.querySelector("input")?.focus({ preventScroll: true });
+            }
+          }}
+          className="fixed bottom-4 right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/20 bg-teal-800 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 sm:bottom-6 sm:right-6"
+        >
+          <MessageCircle className="size-5" aria-hidden="true" />
+          {label}
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto bg-white p-4 text-slate-900 sm:max-w-lg sm:p-5">
+        <DialogTitle className="pr-10 text-slate-900">{label}</DialogTitle>
+        <DialogDescription>
+          {hindi ? "केवल शैक्षणिक शोध के लिए। निदान या उपचार के लिए नहीं।" : "Academic research only. Not for diagnosis or treatment."}
+        </DialogDescription>
+        <button
+          type="button"
+          onClick={() => setLanguage(hindi ? "en" : "hi")}
+          className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-700"
+          aria-label={hindi ? "Switch to English" : "Switch to Hindi"}
+        >
+          <Languages className="size-4" aria-hidden="true" />
+          {hindi ? "English" : "हिन्दी"}
+        </button>
+        <Suspense fallback={<p role="status" className="text-sm text-slate-600">{hindi ? "सहायक लोड हो रहा है…" : "Loading research assistant…"}</p>}>
+          <LazyChatPanel />
+        </Suspense>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -141,6 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
       </footer>
+      <ResearchAssistantLauncher key={location} />
     </div>
   );
 }
