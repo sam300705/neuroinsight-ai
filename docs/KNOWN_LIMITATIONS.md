@@ -23,9 +23,9 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 ## Platform and runtime
 
 13. **v3.2 inference needs Linux (Unix domain sockets).** On Windows the worker returns 503. Local demos on Windows show "no model result" by design.
-14. **The handoff ZIP has not yet been received on the backend machine.** Real inference, Grad-CAM, golden parity tests and the v3.2 `/ready` state are not verified yet.
+14. **Real v3.2 inference is verified on one Linux (WSL) machine only.** The handoff hashes match `v32_artifacts.json`, the handoff's own regression check passes 8/8, and `/analyze` results match it for those 8 images. Grad-CAM and the full golden parity set (item 15) are not yet verified through the API. Other machines and the deployed environment still need the same checks.
 15. **Golden fixtures are incomplete.** Only 8 BRISC images are described. The blueprint asks for at least 10 with all four classes, an empty-mask case, a disagreement case, a low-confidence case and a mask-uncertain case.
-16. **Segmentation library version is unconfirmed:** 0.5.0 in the manuscript, 0.6.0 in the Kaggle run. The ML owner must confirm which version produced the saved results.
+16. **Segmentation library version: the handoff pins `segmentation-models-pytorch==0.6.0`,** and the worker environment uses that pin. The manuscript still mentions 0.5.0. The ML owner should confirm the manuscript wording matches the version that produced the saved results.
 17. **Checkpoint loading:** the notebook uses `torch.load(..., weights_only=False)`. The backend must verify SHA-256 hashes before any load, and must not load a checkpoint whose hash differs.
 18. **Older `ml/classification` scripts use the label `notumor` and an older order.** They belong to the archived experiment and must not be used for the v3.2 pipeline.
 
