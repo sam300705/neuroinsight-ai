@@ -148,6 +148,16 @@ describe("validateWithInferenceService", () => {
     await expect(askResearchExplanation({ question: "Explain Grad-CAM", language: "en" }, fetchMock)).resolves.toEqual({ ok: false, message: "The research explanation response was incomplete." });
   });
 
+  it("accepts a server-side Groq research answer as a valid source", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      answer: "Groq research explanation.", source: "groq", category: "general", medical_advice_refused: false, manual_review_reminder: true, disclaimer_required: true, safety_notice: safetyNotice,
+    }), { status: 200 }));
+
+    const result = await askResearchExplanation({ question: "Explain confidence", language: "en" }, fetchMock);
+    expect(result).toMatchObject({ ok: true, source: "groq", answer: "Groq research explanation." });
+  });
+
   it("rejects an assistant response with an unknown category", async () => {
     vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({

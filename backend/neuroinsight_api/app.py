@@ -27,7 +27,7 @@ from .inference_execution import InferenceBusyError, inference_concurrency_limit
 from .research_assistant import answer_research_question
 from .report_execution import ReportBusyError, report_concurrency_limiter
 from .schemas import AnalysisMode, AnalysisResponse, ChatRequest, ChatResponse, Measurement, ModelInfo, ReportRequest, V32Finding
-from .reporting import build_report
+from .reporting import ReportLocaleUnavailableError, build_report
 from .upload_validation import UploadValidationError, validate_upload
 from .v32_worker import MODEL_VERSION, WorkerClient, WorkerUnavailable
 
@@ -515,10 +515,9 @@ async def report(request: ReportRequest):
                 raise HTTPException(status_code=503, detail="Shared report replay protection is unavailable; report generation is temporarily disabled.") from exc
             raise HTTPException(status_code=422, detail="The report receipt is invalid, expired, or does not match the server-issued Mode A analysis.") from exc
         try:
-            if mask is None:
-                pdf = await asyncio.to_thread(build_report, verified_receipt.analysis, grad_cam)
-            else:
-                pdf = await asyncio.to_thread(build_report, verified_receipt.analysis, grad_cam, mask)
+            pdf = await asyncio.to_thread(build_report, verified_receipt.analysis, grad_cam, mask, request.locale)
+        except ReportLocaleUnavailableError as exc:
+            raise HTTPException(status_code=503, detail="Hindi report output is not configured on this server (REPORT_FONT_HI).") from exc
         except Exception as exc:
             logger.error("report_generation_failed:error_type=%s", type(exc).__name__)
             raise HTTPException(status_code=500, detail="The research report could not be generated.") from exc

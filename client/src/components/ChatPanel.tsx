@@ -5,7 +5,7 @@ import { useAnalysis } from "@/contexts/AnalysisContext";
 import { askResearchExplanation, type ResearchExplanationRequest } from "@/lib/inferenceApi";
 import { ACADEMIC_DISCLAIMER } from "@shared/neuroinsight";
 
-type Message = { author: "user" | "assistant"; text: string; source?: "offline_faq" | "openai" | "gemini" };
+type Message = { author: "user" | "assistant"; text: string; source?: "offline_faq" | "openai" | "gemini" | "groq" };
 
 export function ChatPanel() {
   const [input, setInput] = useState("");

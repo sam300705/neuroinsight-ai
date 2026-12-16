@@ -21,8 +21,8 @@ from .schemas import ChatRequest
 
 
 logger = logging.getLogger(__name__)
-ProviderName = Literal["openai", "gemini"]
-AssistantSource = Literal["offline_faq", "openai", "gemini"]
+ProviderName = Literal["openai", "gemini", "groq"]
+AssistantSource = Literal["offline_faq", "openai", "gemini", "groq"]
 AssistantCategory = Literal["model_explanation", "calibration", "abstention", "grad_cam", "mode_boundary", "methodology", "report", "general", "refusal"]
 MAX_PROVIDER_ANSWER_CHARS = 900
 MAX_CONCURRENT_PROVIDER_REQUESTS = 2
@@ -160,7 +160,13 @@ def _output_schema() -> dict[str, Any]:
 
 def _http_post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> dict[str, Any]:
     body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    request = Request(url, data=body, headers={**headers, "Content-Type": "application/json"}, method="POST")
+    # Some providers (Groq, behind Cloudflare) reject urllib's default Python User-Agent with 403.
+    request = Request(
+        url,
+        data=body,
+        headers={**headers, "Content-Type": "application/json", "User-Agent": "NeuroInsight-AI/1.0 (research prototype)"},
+        method="POST",
+    )
     with urlopen(request, timeout=12) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -219,6 +225,23 @@ def extract_gemini_response_text(response: dict[str, Any]) -> str:
     return text_parts[0]
 
 
+def extract_groq_response_text(response: dict[str, Any]) -> str:
+    """Extract exactly one assistant message from a raw OpenAI-compatible Groq chat completion."""
+    choices = response.get("choices")
+    if not isinstance(choices, list) or len(choices) != 1:
+        raise ValueError("Groq response must contain exactly one choice")
+    choice = choices[0]
+    if not isinstance(choice, dict) or choice.get("finish_reason") != "stop":
+        raise ValueError("Groq response did not finish normally")
+    message = choice.get("message")
+    if not isinstance(message, dict) or message.get("role") != "assistant":
+        raise ValueError("Groq response has no assistant message")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Groq assistant content is empty or malformed")
+    return content
+
+
 class ResearchProvider:
     name: ProviderName
 
@@ -274,12 +297,41 @@ class GeminiResearchProvider(ResearchProvider):
         return self._parse(extract_gemini_response_text(response))
 
 
+class GroqResearchProvider(ResearchProvider):
+    """Groq uses an OpenAI-compatible chat API. Key stays server-side; only de-identified context is sent."""
+
+    name: ProviderName = "groq"
+    base_url = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, api_key: str, model: str, post_json: Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]] = _http_post_json):
+        super().__init__(post_json)
+        self.api_key = api_key
+        self.model = model
+
+    def explain(self, request: ChatRequest) -> ProviderExplanation:
+        schema_hint = "Required JSON schema: " + json.dumps(_output_schema(), separators=(",", ":"))
+        response = self.post_json(
+            self.base_url,
+            {"Authorization": f"Bearer {self.api_key}"},
+            {
+                "model": self.model,
+                "temperature": 0,
+                "max_completion_tokens": 400,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "user", "content": f"{_provider_prompt(request)}\n{schema_hint}"}],
+            },
+        )
+        return self._parse(extract_groq_response_text(response))
+
+
 def configured_provider() -> ResearchProvider | None:
     provider = os.getenv("AI_PROVIDER", "offline").strip().lower()
     if provider == "openai" and (api_key := os.getenv("OPENAI_API_KEY", "").strip()) and (model := os.getenv("OPENAI_MODEL", "").strip()):
         return OpenAIResearchProvider(api_key, model)
     if provider == "gemini" and (api_key := os.getenv("GEMINI_API_KEY", "").strip()) and (model := os.getenv("GEMINI_MODEL", "").strip()):
         return GeminiResearchProvider(api_key, model)
+    if provider == "groq" and (api_key := os.getenv("GROQ_API_KEY", "").strip()) and (model := os.getenv("GROQ_MODEL", "").strip()):
+        return GroqResearchProvider(api_key, model)
     return None
 
 

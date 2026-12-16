@@ -111,9 +111,12 @@ def _validate_image(payload: bytes, filename: str, declared_type: str) -> Valida
         raise UploadValidationError("The uploaded image is corrupted or not a supported image file.") from exc
     if actual not in {"PNG", "JPEG"}:
         raise UploadValidationError("File content does not match a PNG or JPEG image.")
-    if declared_type and declared_type not in {"image/png", "image/jpeg", "application/octet-stream"}:
-        raise UploadValidationError("The declared MIME type is incompatible with image classification.")
-    return ValidatedUpload(filename=filename, media_type=f"image/{actual.lower()}", size_bytes=len(payload))
+    detected_type = "image/png" if actual == "PNG" else "image/jpeg"
+    # Reject declared/content mismatches (e.g. image/png declared, JPEG bytes sent).
+    # A generic octet-stream declaration is allowed because browsers and proxies vary.
+    if declared_type and declared_type not in {detected_type, "application/octet-stream"}:
+        raise UploadValidationError("The declared MIME type does not match the uploaded image content.")
+    return ValidatedUpload(filename=filename, media_type=detected_type, size_bytes=len(payload))
 
 
 def _validate_nifti(payload: bytes, filename: str, declared_type: str) -> ValidatedUpload:

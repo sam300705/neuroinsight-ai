@@ -373,6 +373,21 @@ def test_classify_rejects_wrong_extension_and_corrupted_image():
     assert corrupt.status_code == 422
 
 
+def test_upload_rejects_declared_mime_that_does_not_match_content():
+    # PNG bytes declared as JPEG (and the reverse) must be rejected, not silently accepted.
+    with pytest.raises(UploadValidationError, match="does not match"):
+        validate_upload(png_bytes(), "scan.png", "image/jpeg", AnalysisMode.CLASSIFICATION)
+    jpeg = BytesIO()
+    Image.open(BytesIO(png_bytes())).convert("L").save(jpeg, format="JPEG")
+    with pytest.raises(UploadValidationError, match="does not match"):
+        validate_upload(jpeg.getvalue(), "scan.jpg", "image/png", AnalysisMode.CLASSIFICATION)
+
+
+def test_upload_rejects_empty_payload_before_decoding():
+    with pytest.raises(UploadValidationError, match="empty"):
+        validate_upload(b"", "scan.png", "image/png", AnalysisMode.CLASSIFICATION)
+
+
 def test_classify_maps_bad_png_checksum_to_a_safe_validation_error():
     bad_checksum_png = base64.b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZcYQAAAAASUVORK5CYII="
