@@ -34,6 +34,7 @@ from .schemas import AnalysisMode, AnalysisResponse, ChatRequest, ChatResponse, 
 from .reporting import ReportLocaleUnavailableError, build_report
 from .upload_validation import UploadValidationError, validate_upload
 from .v32_worker import MODEL_VERSION, WorkerClient, WorkerUnavailable
+from .visual_mapping import fit_png_to_size
 
 
 logger = logging.getLogger(__name__)
@@ -346,6 +347,16 @@ async def _classification_result(
     except WorkerUnavailable:
         return _unavailable_result(request, AnalysisMode.CLASSIFICATION, started_at)
     has_mask = bool(prediction["mask_png_base64"])
+    grad_cam_png = prediction["gradcam_png_base64"]
+    if grad_cam_png:
+        try:
+            original = prediction["image"]
+            grad_cam_png = await asyncio.to_thread(
+                fit_png_to_size, grad_cam_png, original["width"], original["height"],
+            )
+        except (ValueError, KeyError, TypeError):
+            logger.warning("Grad-CAM could not be mapped to the original image size; omitting it")
+            grad_cam_png = None
     finding = V32Finding.model_validate({
         **prediction,
         "tumor_area_px": prediction["tumor_area_px"] if has_mask else None,
@@ -374,7 +385,7 @@ async def _classification_result(
             if has_mask else "No predicted outline is available for a 2D area estimate.",
         ),
         finding=finding,
-        grad_cam_png_base64=prediction["gradcam_png_base64"],
+        grad_cam_png_base64=grad_cam_png,
         warnings=[ACADEMIC_DISCLAIMER],
         limitations=[
             "Classifier confidence describes the four-way classifier decision.",
