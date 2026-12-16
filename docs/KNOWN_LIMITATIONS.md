@@ -46,4 +46,4 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 
 26. **Chatbot answers depend on the selected provider.** If the provider is unavailable, the offline FAQ answers and does not invent results.
 27. **Free-tier provider rate limits** can cause slow or failed answers. The backend returns a safe fallback.
-28. **The knowledge base is a curated FAQ,** not a retrieval index with section citations yet (blueprint 4.10).
+28. **Knowledge base sections have IDs and feed the provider prompt, but are not cited in responses yet.** The API returns no section IDs, and the offline FAQ is still keyword-based (blueprint 4.10). Hindi section text is a draft pending fluent-reviewer sign-off.

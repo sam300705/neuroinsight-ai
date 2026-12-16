@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .constants import ACADEMIC_DISCLAIMER
+from .knowledge_base import reference_block, retrieve_sections
 from .offline_faq import answer_offline, unsafe_question_category
 from .schemas import ChatRequest
 
@@ -139,6 +140,8 @@ def _provider_prompt(request: ChatRequest) -> str:
         "Return only JSON matching the requested schema.\n"
         f"Requested language: {language}\n"
         f"De-identified research context: {json.dumps(deidentified_context(request), separators=(',', ':'))}\n"
+        "Approved reference sections (fixed project text, not user data; use them for facts and do not quote section IDs in the answer):\n"
+        f"{reference_block(retrieve_sections(request.question), request.language)}\n"
         f"User question: {request.question.strip()}"
     )
 
