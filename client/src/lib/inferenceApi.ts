@@ -108,6 +108,14 @@ export type ResearchExplanationResult =
 
 function safeMessage(value: unknown, fallback: string) {
   if (typeof value === "string" && value.trim()) return value;
+  // Blueprint error body: { error: { message } }. Legacy { detail } is still accepted during migration.
+  if (value && typeof value === "object" && "error" in value) {
+    const error = (value as { error?: unknown }).error;
+    if (error && typeof error === "object" && "message" in error) {
+      const message = (error as { message?: unknown }).message;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+  }
   if (value && typeof value === "object" && "detail" in value) {
     const detail = (value as { detail?: unknown }).detail;
     if (typeof detail === "string" && detail.trim()) return detail;

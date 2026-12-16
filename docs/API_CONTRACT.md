@@ -63,9 +63,15 @@ Errors:
 - 503 signing not configured, replay guard unavailable, or Hindi font not configured (`REPORT_FONT_HI`)
 - 500 generation failed
 
-### Current error body (inconsistent)
+### Error body (implemented 16 Dec 2026, approved by Kumar)
 
-Current responses return `{"request_id": "...", "detail": "..."}`. Different code paths use different shapes. This is one of the items to fix (Part C, item C2).
+Every error response uses the blueprint shape, built by `backend/neuroinsight_api/errors.py`:
+
+```json
+{"error": {"code": "SERVICE_BUSY", "message": "...", "message_key": "error.service_busy", "request_id": "...", "retryable": true}, "request_id": "...", "detail": "..."}
+```
+
+`detail` is a legacy alias of `error.message`. It stays until the frontend has migrated and will then be removed. Codes in use: `INVALID_UPLOAD`, `UPLOAD_TOO_LARGE`, `REPORT_TOO_LARGE`, `INVALID_REQUEST`, `RATE_LIMITED`, `SERVICE_BUSY`, `SERVICE_UNAVAILABLE`, `NOT_FOUND`, `NOT_IMPLEMENTED`, `CONFLICT`, `INTERNAL_ERROR`. `retryable` is true for 429 and 503.
 
 ### `POST /api/v1/chat` errors
 
@@ -108,7 +114,7 @@ Target rule: a missing component is never reported as "no tumor". Use `partial` 
 | # | Item | Current | Blueprint | Owner | Recommended action |
 |---|---|---|---|---|---|
 | C1 | Route naming | `/analyze`, `/classify`, `/segment`, `/report` | `/predictions`, `/reports/{run_id}` | Backend + Frontend (Kumar) | Pick one. If the frontend already uses current names, keep them and add the blueprint routes as the next version |
-| C2 | Error body | `{request_id, detail}` | `{error:{code,message,message_key,request_id,retryable}}` | Backend + Frontend | Adopt the blueprint shape. Update the frontend parser in the same change |
+| C2 | Error body | DONE 16 Dec: blueprint shape implemented; `detail` kept as legacy alias | `{error:{code,message,message_key,request_id,retryable}}` | Backend + Frontend | Approved by Kumar. Frontend `safeMessage` reads `error.message` first |
 | C3 | Stored run / `run_id` | None (stateless, receipt-based) | `PredictionRun` persisted, retrievable by ID | Backend | Required for traceability. Day 9–10 (DB) |
 | C4 | PDF library | fpdf2 (Hindi works). `reportlab` is also listed in `pyproject.toml` but unused | ReportLab | Backend | Keep fpdf2 and record it in `docs/DECISIONS.md`. Remove the unused `reportlab` dependency |
 | C5 | Temperature | T=0.605 (repo label, classifier v3.2) | Do not assume. Map each T to a checkpoint set. T=0.567 also appears in project notes | ML owner | Get the mapping in writing. Lock one value in the manifest |

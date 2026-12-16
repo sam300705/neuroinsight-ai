@@ -14,6 +14,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from .errors import error_body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
@@ -151,16 +155,18 @@ async def public_demo_rate_limit_middleware(request: Request, call_next):
             except ValueError:
                 return JSONResponse(
                     status_code=422,
-                    content={"request_id": request_id, "detail": "The request Content-Length header is invalid."},
+                    content=error_body(422, "The request Content-Length header is invalid.", request_id, code="INVALID_REQUEST"),
                     headers={"x-request-id": request_id},
                 )
             if request_size < 0 or request_size > MAX_MULTIPART_REQUEST_BYTES:
                 return JSONResponse(
                     status_code=422,
-                    content={
-                        "request_id": request_id,
-                        "detail": f"The upload request exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
-                    },
+                    content=error_body(
+                        422,
+                        f"The upload request exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+                        request_id,
+                        code="UPLOAD_TOO_LARGE",
+                    ),
                     headers={"x-request-id": request_id},
                 )
     if request.method == "POST" and request.url.path == "/api/v1/report":
@@ -172,13 +178,13 @@ async def public_demo_rate_limit_middleware(request: Request, call_next):
             except ValueError:
                 return JSONResponse(
                     status_code=422,
-                    content={"request_id": request_id, "detail": "The report Content-Length header is invalid."},
+                    content=error_body(422, "The report Content-Length header is invalid.", request_id, code="INVALID_REQUEST"),
                     headers={"x-request-id": request_id},
                 )
             if request_size < 0 or request_size > MAX_REPORT_REQUEST_BYTES:
                 return JSONResponse(
                     status_code=422,
-                    content={"request_id": request_id, "detail": "The report request exceeds the 15 MB limit."},
+                    content=error_body(422, "The report request exceeds the 15 MB limit.", request_id, code="REPORT_TOO_LARGE"),
                     headers={"x-request-id": request_id},
                 )
     if request.method == "POST" and request.url.path in limited_paths:
@@ -196,14 +202,14 @@ async def public_demo_rate_limit_middleware(request: Request, call_next):
             request_id = _request_id_for(request)
             return JSONResponse(
                 status_code=503,
-                content={"request_id": request_id, "detail": "Shared abuse controls are unavailable; please retry later."},
+                content=error_body(503, "Shared abuse controls are unavailable; please retry later.", request_id, code="SERVICE_UNAVAILABLE"),
                 headers={"Retry-After": "5", "x-request-id": request_id},
             )
         if not allowed:
             request_id = _request_id_for(request)
             return JSONResponse(
                 status_code=429,
-                content={"request_id": request_id, "detail": "Public demo request limit reached. Please retry later."},
+                content=error_body(429, "Public demo request limit reached. Please retry later.", request_id, code="RATE_LIMITED"),
                 headers={"Retry-After": str(retry_after), "x-request-id": request_id},
             )
     return await call_next(request)
@@ -230,7 +236,7 @@ async def operational_response_middleware(request: Request, call_next):
         request_id = getattr(request.state, "request_id", "unknown")
         return _apply_operational_headers(JSONResponse(
             status_code=500,
-            content={"request_id": request_id, "detail": "The inference service encountered an internal error."},
+            content=error_body(500, "The inference service encountered an internal error.", request_id, code="INTERNAL_ERROR"),
             headers={"x-request-id": request_id},
         ))
     _apply_operational_headers(response)
@@ -248,7 +254,8 @@ async def operational_response_middleware(request: Request, call_next):
 
 @app.exception_handler(UploadValidationError)
 async def validation_error_handler(request: Request, exc: UploadValidationError):
-    return JSONResponse(status_code=422, content={"request_id": getattr(request.state, "request_id", None), "detail": str(exc)})
+    request_id = getattr(request.state, "request_id", None)
+    return JSONResponse(status_code=422, content=error_body(422, str(exc), request_id, code="INVALID_UPLOAD"))
 
 
 @app.exception_handler(InferenceBusyError)
@@ -256,7 +263,7 @@ async def inference_busy_handler(request: Request, _: InferenceBusyError):
     request_id = getattr(request.state, "request_id", "unknown")
     return JSONResponse(
         status_code=503,
-        content={"request_id": request_id, "detail": "Inference capacity is busy; please retry shortly."},
+        content=error_body(503, "Inference capacity is busy; please retry shortly.", request_id, code="SERVICE_BUSY"),
         headers={"Retry-After": "2", "x-request-id": request_id},
     )
 
@@ -266,8 +273,32 @@ async def report_busy_handler(request: Request, _: ReportBusyError):
     request_id = getattr(request.state, "request_id", "unknown")
     return JSONResponse(
         status_code=503,
-        content={"request_id": request_id, "detail": "Report capacity is busy; please retry shortly."},
+        content=error_body(503, "Report capacity is busy; please retry shortly.", request_id, code="SERVICE_BUSY"),
         headers={"Retry-After": "2", "x-request-id": request_id},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    """Convert every HTTPException (including route-level ones) to the blueprint error shape."""
+    request_id = getattr(request.state, "request_id", None)
+    message = exc.detail if isinstance(exc.detail, str) else "The request could not be completed."
+    headers = dict(exc.headers or {})
+    if request_id:
+        headers.setdefault("x-request-id", request_id)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(exc.status_code, message, request_id),
+        headers=headers or None,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, _: RequestValidationError):
+    request_id = getattr(request.state, "request_id", None)
+    return JSONResponse(
+        status_code=422,
+        content=error_body(422, "The request is missing a required field or has an invalid value.", request_id, code="INVALID_REQUEST"),
     )
 
 
