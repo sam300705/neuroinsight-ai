@@ -620,7 +620,7 @@ def test_classification_pdf_report_declares_academic_scope_and_unavailable_measu
     assert "Timestamp (UTC)" in text
     assert "Manual review" in text
     assert "Academic and research use" in text
-    assert "Grad-CAM attribution" in text
+    assert "Grad-CAM = qualitative classifier visualization" in text
 
 
 def test_report_failure_log_omits_exception_message(monkeypatch, caplog):

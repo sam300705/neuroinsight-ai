@@ -57,7 +57,8 @@ _HI_STRINGS = {
     "limitation": "सीमा",
     "warnings": "चेतावनियाँ और तकनीकी सीमाएँ",
     "warnings_note": "(सिस्टम की चेतावनियाँ अंग्रेज़ी में दी गई हैं)",
-    "gradcam": "Grad-CAM विशेषता",
+    "gradcam": "Grad-CAM = क्लासिफ़ायर का गुणात्मक दृश्य",
+    "legend_overlay": "लाल ओवरले = इस स्लाइस में मॉडल द्वारा अनुमानित सेगमेंटेशन क्षेत्र (2D; भौतिक आकार नहीं)।",
     "gradcam_text": "Grad-CAM दिखाता है कि क्लासिफ़ायर के निर्णय में कौन से क्षेत्र प्रभावी थे। यह एक मोटा क्लासिफ़ायर-विशेषता मानचित्र है, सटीक ट्यूमर सीमा नहीं और न ही चिकित्सकीय रूप से सही तर्क का प्रमाण।",
     "outline": "अनुमानित 2D बाइनरी रूपरेखा",
     "outline_text": "प्रायोगिक 2D रूपरेखा, स्रोत इमेज के निर्देशांकों में। कोई भौतिक माप या आयतन नहीं।",
@@ -112,7 +113,8 @@ _EN_STRINGS = {
     "limitation": "Limitation",
     "warnings": "Warnings and technical limitations",
     "warnings_note": "",
-    "gradcam": "Grad-CAM attribution",
+    "gradcam": "Grad-CAM = qualitative classifier visualization",
+    "legend_overlay": "Red overlay = model-predicted segmentation region in this slice (2D; not a physical size).",
     "gradcam_text": GRAD_CAM_DISCLAIMER,
     "outline": "Predicted 2D binary outline",
     "outline_text": "Experimental 2D outline in source-image coordinates. No physical measurement or volume.",
@@ -270,6 +272,7 @@ def build_report(
         pdf.set_x(pdf.l_margin)
         pdf.set_font(family, "", 9)
         pdf.multi_cell(content_width, 6, text["outline_text"])
+        pdf.multi_cell(content_width, 6, text["legend_overlay"])
         # In-memory image: avoids reopening a NamedTemporaryFile, which fails on Windows.
         pdf.image(BytesIO(segmentation_png), w=160)
     return bytes(pdf.output())

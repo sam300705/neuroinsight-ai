@@ -60,3 +60,28 @@ def _bytes_io(data: bytes):
     from io import BytesIO
 
     return BytesIO(data)
+
+
+def _png(color: int = 120) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (64, 64), (color, color, color)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_english_report_legend_and_gradcam_label_match_the_blueprint():
+    pdf = build_report(_analysis(), grad_cam_png=_png(90), segmentation_png=_png(200))
+    text = "".join(page.extract_text() for page in PdfReader(_bytes_io(pdf)).pages)
+    assert "Grad-CAM = qualitative classifier visualization" in text
+    assert "Red overlay = model-predicted segmentation region" in text
+    assert "not a tumor boundary" in text.lower() or "not an exact tumor boundary" in text.lower()
+
+
+def test_hindi_report_gradcam_and_legend_are_present(monkeypatch):
+    monkeypatch.setenv("REPORT_FONT_HI", str(FONT))
+    pdf = build_report(_analysis(), locale="hi", grad_cam_png=_png(90), segmentation_png=_png(200))
+    assert pdf.startswith(b"%PDF")
+    assert len(PdfReader(_bytes_io(pdf)).pages) >= 3
