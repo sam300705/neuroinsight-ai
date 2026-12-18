@@ -38,7 +38,7 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 
 ## Report and language
 
-23. **Hindi PDF rendering uses fpdf2 without complex-script shaping.** Matras and conjuncts can be misplaced. Options are uharfbuzz or WeasyPrint (later).
+23. **Hindi PDF uses fpdf2 with uharfbuzz shaping.** Matras and conjuncts render correctly on a checked page. The Hindi text layer is not reliable for copy-paste or text extraction (poppler and pypdf both split or garble some words). Treat Hindi PDFs as visual output only until this is fixed.
 24. **Hindi legend and labels need review by a fluent Hindi reviewer** before any release (blueprint release checklist).
 25. **Warnings and system messages inside the Hindi PDF are in English** by design.
 

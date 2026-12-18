@@ -160,6 +160,8 @@ def _new_pdf(locale: ReportLocale) -> tuple[FPDF, str]:
         # One Devanagari face serves both regular and bold roles so fpdf2 finds each style.
         pdf.add_font(HINDI_FONT_FAMILY, "", font_file)
         pdf.add_font(HINDI_FONT_FAMILY, "B", font_file)
+        # Devanagari matras and conjuncts need shaping; without it they render in the wrong places.
+        pdf.set_text_shaping(use_shaping_engine=True)
         return pdf, HINDI_FONT_FAMILY
     return pdf, "Helvetica"
 
