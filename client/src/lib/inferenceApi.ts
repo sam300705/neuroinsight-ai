@@ -42,7 +42,7 @@ const analysisResponseSchema = z.object({
 
 const chatResponseSchema = z.object({
   answer: z.string().min(1).max(1_200),
-  source: z.enum(["offline_faq", "openai", "gemini"]),
+  source: z.enum(["offline_faq", "openai", "gemini", "groq"]),
   category: z.enum(["model_explanation", "calibration", "abstention", "grad_cam", "mode_boundary", "methodology", "report", "general", "refusal"]),
   medical_advice_refused: z.boolean(),
   manual_review_reminder: z.boolean(),
@@ -103,11 +103,19 @@ export type ResearchExplanationRequest = {
 };
 
 export type ResearchExplanationResult =
-  | { ok: true; answer: string; source: "offline_faq" | "openai" | "gemini"; category: string; medical_advice_refused: boolean; manual_review_reminder: boolean; disclaimer_required: boolean }
+  | { ok: true; answer: string; source: "offline_faq" | "openai" | "gemini" | "groq"; category: string; medical_advice_refused: boolean; manual_review_reminder: boolean; disclaimer_required: boolean }
   | { ok: false; message: string };
 
 function safeMessage(value: unknown, fallback: string) {
   if (typeof value === "string" && value.trim()) return value;
+  // Blueprint error body: { error: { message } }. Legacy { detail } is still accepted during migration.
+  if (value && typeof value === "object" && "error" in value) {
+    const error = (value as { error?: unknown }).error;
+    if (error && typeof error === "object" && "message" in error) {
+      const message = (error as { message?: unknown }).message;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+  }
   if (value && typeof value === "object" && "detail" in value) {
     const detail = (value as { detail?: unknown }).detail;
     if (typeof detail === "string" && detail.trim()) return detail;

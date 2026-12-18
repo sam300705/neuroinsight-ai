@@ -2,7 +2,7 @@
   "classification": {
     "status": "not_trained",
     "supportedFormats": ["image/png", "image/jpeg"],
-    "labels": ["glioma", "meningioma", "pituitary", "no_tumor"],
+    "labels": ["glioma", "meningioma", "no_tumor", "pituitary"],
     "confidenceLanguage": "model confidence score",
     "calibration": "not_evaluated"
   },

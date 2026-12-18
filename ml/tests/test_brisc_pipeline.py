@@ -1,3 +1,4 @@
+import sys
 import csv
 import hashlib
 import json
@@ -43,7 +44,7 @@ def test_brisc_audit_normalizes_windows_paths_and_reports_cross_split_duplicate(
     )
     output = tmp_path / "audit"
     result = run(
-        ["python3", str(ROOT / "ml" / "audit_brisc.py"), "--dataset-root", str(root), "--output-dir", str(output)],
+        [sys.executable, str(ROOT / "ml" / "audit_brisc.py"), "--dataset-root", str(root), "--output-dir", str(output)],
         capture_output=True,
         text=True,
         check=False,
@@ -74,7 +75,7 @@ def test_brisc_split_builder_excludes_cross_split_records_and_keeps_test_untouch
     (audit_dir / "strict_cross_split_train_exclusions.json").write_text("[]", encoding="utf-8")
     output = tmp_path / "splits"
     result = run(
-        ["python3", str(ROOT / "ml" / "build_brisc_splits.py"), "--dataset-root", str(root), "--audit-dir", str(audit_dir), "--output-dir", str(output)],
+        [sys.executable, str(ROOT / "ml" / "build_brisc_splits.py"), "--dataset-root", str(root), "--audit-dir", str(audit_dir), "--output-dir", str(output)],
         capture_output=True,
         text=True,
         check=False,

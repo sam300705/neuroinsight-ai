@@ -89,8 +89,8 @@ pnpm check:bundle
 pnpm audit --prod --audit-level=high
 uv lock --directory backend --check
 uv sync --directory backend --locked --extra test
-uv run --directory backend --locked --extra test pytest -q backend/tests
-uv run --directory backend --locked --extra test pytest -q ml/tests
+uv run --directory backend --locked --extra test pytest -q
+uv run --directory backend --locked --extra test pytest -q ../ml/tests
 ```
 
 See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the current evidence boundary.

@@ -1,0 +1,116 @@
+"""OR fusion and review rules for the v3.2 pipeline (blueprint section 4.5).
+
+Port of the ML owner's documented logic (Model Facts v2, 12 Dec 2026, section "OR fusion and
+review rules"). Inputs are the classifier's calibrated prediction and the segmenter's mask
+summary. This module never invents a value: a missing component returns a partial decision,
+never a "no tumor" result.
+
+Keep classification, segmentation and the final flag as separate fields. A tumor flag is not
+a confirmed diagnosis.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+RULES_VERSION = "r1"
+LOW_CONFIDENCE_THRESHOLD = 0.90  # provisional; from the ensemble OOF reliability table
+MASK_UNCERTAINTY_THRESHOLD = 0.2564219832420349  # 90th percentile of u on 1,000 test slices (descriptive)
+
+ClassName = Literal["glioma", "meningioma", "no_tumor", "pituitary"]
+TUMOR_CLASSES = frozenset({"glioma", "meningioma", "pituitary"})
+
+REASON_LOW_CONFIDENCE = "low classifier confidence"
+REASON_NO_TUMOR_BUT_MASK = "classifier no_tumor, segmentation found a region"
+REASON_TUMOR_BUT_NO_MASK = "classifier tumor class, segmentation found no region"
+REASON_SEGMENTATION_MISSING = "segmentation output unavailable; no segmentation-based decision was made"
+
+FINAL_POSSIBLE_TUMOR = "possible_tumor (type unclear)"
+
+
+@dataclass(frozen=True)
+class FusionDecision:
+    final_label: str
+    tumor_detected: bool | None
+    needs_review: bool | None
+    review_reasons: list[str] = field(default_factory=list)
+    triggered_rules: list[str] = field(default_factory=list)
+    mask_uncertain: bool | None = None
+    mask_notes: list[str] = field(default_factory=list)
+    rules_version: str = RULES_VERSION
+    status: Literal["complete", "partial"] = "complete"
+
+
+def fuse(
+    predicted_class: ClassName,
+    confidence: float,
+    mask_pixels: int | None,
+    mask_uncertainty: float | None,
+) -> FusionDecision:
+    """Apply the documented OR rule and review flags.
+
+    mask_pixels is None when the segmenter did not produce a mask.
+    mask_uncertainty is None when the uncertainty could not be computed.
+    """
+    if predicted_class not in {"glioma", "meningioma", "no_tumor", "pituitary"}:
+        raise ValueError("predicted_class must be one of the four locked class names.")
+    if not 0.0 <= confidence <= 1.0:
+        raise ValueError("confidence must be between 0 and 1.")
+
+    is_tumor = predicted_class in TUMOR_CLASSES
+    reasons: list[str] = []
+    triggers: list[str] = []
+
+    if confidence < LOW_CONFIDENCE_THRESHOLD:
+        reasons.append(f"{REASON_LOW_CONFIDENCE}: {confidence:.4f} < {LOW_CONFIDENCE_THRESHOLD:.2f}")
+        triggers.append("R1_LOW_CONFIDENCE")
+
+    if mask_pixels is None:
+        # Never convert missing segmentation into a negative result.
+        reasons.append(REASON_SEGMENTATION_MISSING)
+        triggers.append("R0_SEGMENTATION_MISSING")
+        return FusionDecision(
+            final_label=predicted_class,
+            tumor_detected=is_tumor if is_tumor else None,
+            needs_review=True,
+            review_reasons=reasons,
+            triggered_rules=triggers,
+            mask_uncertain=None,
+            status="partial",
+        )
+
+    if mask_pixels < 0:
+        raise ValueError("mask_pixels must not be negative.")
+
+    seg_tumor = mask_pixels > 0
+    mask_uncertain = False
+    mask_notes: list[str] = []
+    if seg_tumor and mask_uncertainty is None:
+        mask_notes.append("mask uncertainty could not be computed")
+    elif seg_tumor and mask_uncertainty is not None and mask_uncertainty > MASK_UNCERTAINTY_THRESHOLD:
+        mask_uncertain = True  # caution on the mask only; does not change the diagnosis-level flag
+        triggers.append("R4_MASK_UNCERTAIN")
+
+    tumor_detected = is_tumor or seg_tumor
+    final_label = predicted_class
+
+    if not is_tumor and seg_tumor:
+        final_label = FINAL_POSSIBLE_TUMOR
+        reasons.append(REASON_NO_TUMOR_BUT_MASK)
+        triggers.append("R2_NO_TUMOR_BUT_MASK")
+
+    if is_tumor and not seg_tumor:
+        reasons.append(REASON_TUMOR_BUT_NO_MASK)
+        triggers.append("R3_TUMOR_BUT_NO_MASK")
+
+    return FusionDecision(
+        final_label=final_label,
+        tumor_detected=tumor_detected,
+        needs_review=bool(reasons),
+        review_reasons=reasons,
+        triggered_rules=triggers,
+        mask_uncertain=mask_uncertain,
+        mask_notes=mask_notes,
+        status="complete",
+    )

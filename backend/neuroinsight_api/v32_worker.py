@@ -29,6 +29,10 @@ class UnixConnection(http.client.HTTPConnection):
         self.socket_path = socket_path
 
     def connect(self):
+        # Windows has no AF_UNIX. Raise OSError so request() reports the worker as
+        # unavailable (503) instead of crashing with AttributeError (500).
+        if not hasattr(socket, "AF_UNIX"):
+            raise OSError("Unix domain sockets are not supported on this platform")
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.settimeout(self.timeout)
         self.sock.connect(str(self.socket_path))

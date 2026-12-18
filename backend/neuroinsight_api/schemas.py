@@ -96,7 +96,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: str = Field(min_length=1, max_length=1_200)
-    source: Literal["offline_faq", "openai", "gemini"]
+    source: Literal["offline_faq", "openai", "gemini", "groq"]
     category: Literal["model_explanation", "calibration", "abstention", "grad_cam", "mode_boundary", "methodology", "report", "general", "refusal"]
     medical_advice_refused: bool
     manual_review_reminder: bool
@@ -109,3 +109,4 @@ class ReportRequest(BaseModel):
     analysis_receipt: str = Field(min_length=16, max_length=8_192)
     grad_cam_png_base64: str | None = Field(default=None, max_length=14_000_000)
     segmentation_png_base64: str | None = Field(default=None, max_length=14_000_000)
+    locale: Literal["en", "hi"] = "en"

@@ -117,7 +117,11 @@ def test_unhandled_request_log_records_error_type_without_exception_message(monk
     assert response.status_code == 500
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert response.json() == {"request_id": "failure-log-test", "detail": "The inference service encountered an internal error."}
+    body = response.json()
+    assert body["error"]["code"] == "INTERNAL_ERROR"
+    assert body["error"]["request_id"] == "failure-log-test"
+    assert body["error"]["retryable"] is False
+    assert body["detail"] == "The inference service encountered an internal error."
     assert private_marker not in caplog.text
     events = [json.loads(record.message) for record in caplog.records if record.message.startswith("{")]
     assert events[-1]["event"] == "request_failed"
@@ -142,10 +146,11 @@ def test_busy_inference_returns_retryable_correlated_503(monkeypatch):
     assert response.status_code == 503
     assert response.headers["retry-after"] == "2"
     assert response.headers["x-request-id"] == "busy-inference-test"
-    assert response.json() == {
-        "request_id": "busy-inference-test",
-        "detail": "Inference capacity is busy; please retry shortly.",
-    }
+    body = response.json()
+    assert body["error"]["code"] == "SERVICE_BUSY"
+    assert body["error"]["request_id"] == "busy-inference-test"
+    assert body["error"]["retryable"] is True
+    assert body["detail"] == "Inference capacity is busy; please retry shortly."
     assert "private queue detail" not in response.text
 
 
@@ -308,10 +313,10 @@ def test_upload_routes_reject_bad_declared_sizes_before_multipart_parsing(path):
     )
 
     assert malformed.status_code == 422
-    assert malformed.json() == {
-        "request_id": "bad-upload-size",
-        "detail": "The request Content-Length header is invalid.",
-    }
+    malformed_body = malformed.json()
+    assert malformed_body["error"]["code"] == "INVALID_REQUEST"
+    assert malformed_body["error"]["request_id"] == "bad-upload-size"
+    assert malformed_body["detail"] == "The request Content-Length header is invalid."
     assert malformed.headers["x-request-id"] == "bad-upload-size"
     assert oversized.status_code == 422
     assert "exceeds the 50 MB limit" in oversized.json()["detail"]
@@ -340,10 +345,11 @@ def test_busy_report_capacity_fails_before_receipt_verification(monkeypatch):
     assert response.status_code == 503
     assert response.headers["retry-after"] == "2"
     assert response.headers["x-request-id"] == "busy-report-test"
-    assert response.json() == {
-        "request_id": "busy-report-test",
-        "detail": "Report capacity is busy; please retry shortly.",
-    }
+    body = response.json()
+    assert body["error"]["code"] == "SERVICE_BUSY"
+    assert body["error"]["request_id"] == "busy-report-test"
+    assert body["error"]["retryable"] is True
+    assert body["detail"] == "Report capacity is busy; please retry shortly."
     assert "private queue detail" not in response.text
 
 
@@ -371,6 +377,21 @@ def test_classify_rejects_wrong_extension_and_corrupted_image():
     )
     assert wrong_extension.status_code == 422
     assert corrupt.status_code == 422
+
+
+def test_upload_rejects_declared_mime_that_does_not_match_content():
+    # PNG bytes declared as JPEG (and the reverse) must be rejected, not silently accepted.
+    with pytest.raises(UploadValidationError, match="does not match"):
+        validate_upload(png_bytes(), "scan.png", "image/jpeg", AnalysisMode.CLASSIFICATION)
+    jpeg = BytesIO()
+    Image.open(BytesIO(png_bytes())).convert("L").save(jpeg, format="JPEG")
+    with pytest.raises(UploadValidationError, match="does not match"):
+        validate_upload(jpeg.getvalue(), "scan.jpg", "image/png", AnalysisMode.CLASSIFICATION)
+
+
+def test_upload_rejects_empty_payload_before_decoding():
+    with pytest.raises(UploadValidationError, match="empty"):
+        validate_upload(b"", "scan.png", "image/png", AnalysisMode.CLASSIFICATION)
 
 
 def test_classify_maps_bad_png_checksum_to_a_safe_validation_error():
@@ -535,7 +556,9 @@ def test_offline_chat_refuses_prompt_injection_in_english_and_hindi():
 def test_chat_rejects_unallowlisted_raw_or_identity_fields_before_the_provider_boundary():
     response = client.post("/api/v1/chat", json={"question": "Explain confidence", "file_name": "private.png", "scan_id": "do-not-accept", "raw_image": "bytes"})
     assert response.status_code == 422
-    assert "extra_forbidden" in response.text
+    assert response.json()["error"]["code"] == "INVALID_REQUEST"
+    assert "private.png" not in response.text
+    assert "do-not-accept" not in response.text
 
 
 def test_chat_rejects_excessively_nested_or_control_character_json_before_provider_boundary():
@@ -597,7 +620,7 @@ def test_classification_pdf_report_declares_academic_scope_and_unavailable_measu
     assert "Timestamp (UTC)" in text
     assert "Manual review" in text
     assert "Academic and research use" in text
-    assert "Grad-CAM attribution" in text
+    assert "Grad-CAM = qualitative classifier visualization" in text
 
 
 def test_report_failure_log_omits_exception_message(monkeypatch, caplog):

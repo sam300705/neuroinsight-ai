@@ -1,3 +1,4 @@
+import sys
 import csv
 from pathlib import Path
 from subprocess import run
@@ -19,7 +20,7 @@ def test_nifti_audit_groups_modalities_and_finds_matching_label(tmp_path: Path):
     nib.save(image, root / "labelsTr" / "BRATS_001.nii.gz")
     (root / "imagesTr" / "._BRATS_001_0000.nii.gz").write_bytes(b"AppleDouble metadata")
     output = tmp_path / "audit"
-    result = run(["python3", str(ROOT / "scripts/audit_nifti_dataset.py"), "--input", str(root), "--output", str(output)], capture_output=True, text=True, check=False)
+    result = run([sys.executable, str(ROOT / "scripts/audit_nifti_dataset.py"), "--input", str(root), "--output", str(output)], capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
     with (output / "nifti_manifest.csv").open(newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
