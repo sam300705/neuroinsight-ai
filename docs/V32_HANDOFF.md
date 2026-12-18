@@ -59,6 +59,7 @@ CUDA_VISIBLE_DEVICES=-1 TF_NUM_INTRAOP_THREADS=3 TF_NUM_INTEROP_THREADS=1 OMP_NU
 # FastAPI, in backend/. The generated key is for this local session only.
 cd backend
 export ANALYSIS_RECEIPT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+export REPORT_FONT_HI="$PWD/fonts/NotoSansDevanagari-Regular.ttf"
 NEUROINSIGHT_V32_SOCKET="$NEUROINSIGHT_PRIVATE/inference.sock" \
   .venv/bin/uvicorn neuroinsight_api.app:app --host 127.0.0.1 --port 8000
 ```
@@ -95,6 +96,17 @@ pnpm release:verify
 Fixture comparison uses exact classification/combined labels and detection, review, and uncertainty flags. The absolute tolerances are 0.01 for confidence, presence and segmentation uncertainty, 0.5 percentage points of estimated brain area, and the larger of 50 pixels or 3% for mask area. The checker also validates mask size, binary pixels, bounds, and area in source coordinates. The CSV lacks reference masks, so this does not establish pixel-for-pixel parity.
 
 The source overlay and classifier attention are transient. The signed report can embed a digest-bound binary mask with no source pixels. Saved history retains the finding summary in the existing measurement JSON and preserves historical EXP-005 records without a schema migration.
+
+## Report requirements and troubleshooting
+
+- A report request sends back what the analysis returned: `analysis_receipt`, plus `segmentation_png_base64` set to `finding.mask_png_base64` when the analysis has a mask. The receipt binds the mask hash, so a missing mask returns 422.
+- For a classification finding, the receipt does not bind Grad-CAM. Do not send `grad_cam_png_base64` in that case. The PDF then has no Grad-CAM image.
+- Each receipt is single-use (replay protection). EN and HI reports need separate analyses.
+- A receipt expires after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300, maximum 900). Request the report before it expires.
+- `REPORT_FONT_HI` must be the absolute path to the Devanagari TTF. Without it, Hindi reports return 503. English reports do not need it.
+- `analysis_receipt: null` means `ANALYSIS_RECEIPT_SECRET` was not set when the API started. It must be at least 32 bytes. Restart the API with it set.
+- `/api/v1/analyze` can return HTTP 200 with `status: "unavailable"` when the worker is down. Check `/ready` first, and read the response `status`, not only the HTTP code. Start the worker before the API.
+- Hindi PDF shaping needs `uharfbuzz`. The visual output is checked. Copy-paste and text extraction of Hindi are not reliable yet (KNOWN_LIMITATIONS 23).
 
 ## Owner deployment and rollback
 
