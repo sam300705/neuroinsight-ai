@@ -16,7 +16,7 @@ Each entry: decision, status, owner, source. "Open" means not yet decided.
 | D9 | Grad-CAM is labelled "qualitative classifier visualization", never a tumor boundary. Demo returns inline base64 (option A) | Decided 16 Dec 2026 | Harsh | Blueprint 4.6; `reporting.py`; `GradCamOverlay.tsx` |
 | D10 | Private storage: random keys, fixed namespaces, root from `NEUROINSIGHT_PRIVATE` outside the repository. Retention, upload size and root path still to confirm | Partly open (S1, S2, S4) | Harsh, Kumar | `backend/neuroinsight_api/private_storage.py`; `docs/STORAGE_ABSTRACTION.md` |
 | D11 | History and run persistence: Kumar's MySQL/Drizzle `scan_records` as single source of truth, or a separate Python database | Open | Harsh, Kumar | `drizzle/schema.ts` |
-| D12 | PDF library is fpdf2 (Hindi works with the bundled Noto Sans Devanagari font). `reportlab` is listed in `pyproject.toml` but not used | Proposed: keep fpdf2, remove reportlab | Harsh | `backend/pyproject.toml`; `reporting.py` |
+| D12 | PDF library is fpdf2 (Hindi works with the bundled Noto Sans Devanagari font and HarfBuzz shaping). `reportlab` was listed in `pyproject.toml` but never imported | Decided 18 Dec: keep fpdf2, reportlab removed | Harsh | `backend/pyproject.toml`; `reporting.py` |
 | D13 | Chatbot providers (Groq, OpenAI, Gemini) are called server-side only. Keys come from environment variables. Raw MRI pixels are never sent | Decided | Harsh | Blueprint 4.10; `research_assistant.py` |
 | D14 | v3.2 inference runs in a separate worker over a Unix socket. Windows returns 503 for inference | Decided | Harsh | `v32_worker.py`; `docs/V32_HANDOFF.md` |
 | D15 | `cross-env` is a runtime dependency so `dev` and `start` run on Windows | Decided 16 Dec 2026 | Kumar | `package.json` |

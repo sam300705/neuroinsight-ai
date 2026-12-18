@@ -116,7 +116,7 @@ Target rule: a missing component is never reported as "no tumor". Use `partial` 
 | C1 | Route naming | `/analyze`, `/classify`, `/segment`, `/report` | `/predictions`, `/reports/{run_id}` | Backend + Frontend (Kumar) | Pick one. If the frontend already uses current names, keep them and add the blueprint routes as the next version |
 | C2 | Error body | DONE 16 Dec: blueprint shape implemented; `detail` kept as legacy alias | `{error:{code,message,message_key,request_id,retryable}}` | Backend + Frontend | Approved by Kumar. Frontend `safeMessage` reads `error.message` first |
 | C3 | Stored run / `run_id` | None (stateless, receipt-based) | `PredictionRun` persisted, retrievable by ID | Backend | Required for traceability. Day 9–10 (DB) |
-| C4 | PDF library | fpdf2 (Hindi works). `reportlab` is also listed in `pyproject.toml` but unused | ReportLab | Backend | Keep fpdf2 and record it in `docs/DECISIONS.md`. Remove the unused `reportlab` dependency |
+| C4 | PDF library | fpdf2 (Hindi works with HarfBuzz shaping). Unused `reportlab` dependency removed 18 Dec | fpdf2 | Backend | Recorded as D12 in `docs/DECISIONS.md` |
 | C5 | Temperature | T=0.605 (repo label, classifier v3.2) | Do not assume. Map each T to a checkpoint set. T=0.567 also appears in project notes | ML owner | Get the mapping in writing. Lock one value in the manifest |
 | C6 | NIfTI input | Validator accepts NIfTI, no model | JPEG/PNG only until end-to-end tested | Backend | Disable NIfTI in `/analyze` and `/segment` until tested, or document it as unavailable |
 | C7 | Area label | `measurement.kind = relative_area`, unit `percent` | "relative 2D slice area" only | Backend | Confirm all UI and PDF strings use this label |

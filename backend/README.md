@@ -16,7 +16,7 @@ REPORT_FONT_HI=fonts/NotoSansDevanagari-Regular.ttf
 
 If the variable is missing or the file is not found, `locale: "hi"` returns `503` with a clear message. English reports are never affected. System warnings and limitations are still written in English inside Hindi reports; the report says so.
 
-Note: ReportLab-style rendering does not perform complex Devanagari shaping, so some matras and conjuncts may look slightly off. Have a Hindi reviewer check the labels before presenting Hindi output.
+Note: Hindi reports are rendered with fpdf2 and HarfBuzz text shaping (`uharfbuzz`), which is needed for correct Devanagari matras and conjuncts. No fluent Hindi reviewer has checked the wording yet, so Hindi PDFs are an unreviewed draft. Do not present them as reviewed output.
 
 ## Groq research assistant provider
 
