@@ -59,6 +59,24 @@ No recent runtime errors or unresolved preview toolbar threads were observed dur
 
 Commit `c675b4d1960f35518be466c1c7b896b54a2957d7` replaces the older Node-20-targeting action pins with exact commit SHAs for current Node-24-capable releases and pins the uv binary to `0.12.13`, the version already observed to pass the full matrix. This changes CI infrastructure only, not model/application runtime behavior.
 
+## v3.2 backend verification (18 December 2026, WSL, CPU-only)
+
+Scope: backend integration with the v3.2 handoff on one Linux (WSL) machine. Not a deployment, clinical or external validation.
+
+| Check | Result |
+|---|---|
+| Handoff SHA-256 against `v32_artifacts.json` (all files) | ALL MATCH |
+| Handoff regression check (`regression_check.py`) | PASS, 8/8 |
+| API `/analyze` for the same 8 images (classification) | class, confidence and area match the regression output |
+| Non-square mapping (640x400) | PASS: image, mask, overlay, area and bbox match the original size; Grad-CAM 640x400 |
+| Backend pytest | 254 passed |
+| Report EN and HI (signed receipt, mask bound) | HTTP 200 for all 8 images in the perf run; HI PDF checked visually |
+| Analyze latency, warm (8 images x 3 runs) | p50 about 4.6 s, p95 about 4.7 s |
+| Report latency, EN | p50 about 13 ms |
+| Worker RSS | about 2 GB, roughly stable across the run (1988.8 to 1993.4 MB) |
+
+Not verified in this pass: GitHub Actions on the new commits, the Docker container, other machines, GPU hosts, and the clean-machine setup from the README. Hindi copy-paste and text extraction are not reliable (KNOWN_LIMITATIONS 23).
+
 ## Release boundary
 
 Passing automated tests is not equivalent to production approval or clinical validation. Managed database migration execution, real authentication/signing secrets, physical storage deletion, distributed shared-state behavior, observability, merge/publication/promotion, and any clinical/external validation remain separately controlled gates in `MANUAL_GATES.md`.

@@ -39,7 +39,7 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 ## Report and language
 
 23. **Hindi PDF uses fpdf2 with uharfbuzz shaping.** Matras and conjuncts render correctly on a checked page. The Hindi text layer is not reliable for copy-paste or text extraction (poppler and pypdf both split or garble some words). Treat Hindi PDFs as visual output only until this is fixed.
-24. **Hindi legend and labels need review by a fluent Hindi reviewer** before any release (blueprint release checklist).
+24. **Hindi legend, labels and knowledge-base text have not been reviewed by a fluent Hindi reviewer.** No reviewer is available for this prototype. Hindi PDF output is an unreviewed draft, expected to be used rarely, and English is the primary report. The blueprint release checklist item stays open until a reviewer signs off.
 25. **Warnings and system messages inside the Hindi PDF are in English** by design.
 
 ## Chatbot
