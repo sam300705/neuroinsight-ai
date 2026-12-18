@@ -265,7 +265,8 @@ def build_report(
         pdf.set_font(family, "", 9)
         pdf.multi_cell(content_width, 6, text["gradcam_text"])
         # In-memory image: avoids reopening a NamedTemporaryFile, which fails on Windows.
-        pdf.image(BytesIO(grad_cam_png), w=160)
+        # Explicit x: after multi_cell the cursor sits at the right margin and would push the image off the page.
+        pdf.image(BytesIO(grad_cam_png), x=pdf.l_margin, w=160)
     if segmentation_png:
         pdf.add_page()
         pdf.set_x(pdf.l_margin)
@@ -274,7 +275,8 @@ def build_report(
         pdf.set_x(pdf.l_margin)
         pdf.set_font(family, "", 9)
         pdf.multi_cell(content_width, 6, text["outline_text"])
+        pdf.set_x(pdf.l_margin)
         pdf.multi_cell(content_width, 6, text["legend_overlay"])
         # In-memory image: avoids reopening a NamedTemporaryFile, which fails on Windows.
-        pdf.image(BytesIO(segmentation_png), w=160)
+        pdf.image(BytesIO(segmentation_png), x=pdf.l_margin, w=160)
     return bytes(pdf.output())
