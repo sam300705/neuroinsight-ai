@@ -77,6 +77,36 @@ Scope: backend integration with the v3.2 handoff on one Linux (WSL) machine. Not
 
 Not verified in this pass: GitHub Actions on the new commits, the Docker container, other machines, GPU hosts, and the clean-machine setup from the README. Hindi copy-paste and text extraction are not reliable (KNOWN_LIMITATIONS 23).
 
+## v3.2 golden parity and label check (20 December 2026, WSL, CPU-only)
+
+Scope: the v3.2 worker compared with the ML owner's golden fixtures, plus a small folder-label check. Not clinical, external or patient-independent validation. Fixture images, masks and generated outputs are private and are not committed.
+
+**Golden parity: 3/3 PASS** (`segmentation-models-pytorch==0.6.0` pinned; no downgrade needed).
+
+| Fixture | Class prob max diff (raw / calibrated) | Seg prob max diff | Mask pixel mismatch | tumor_px (got / expected) | Grad-CAM max diff | Grad-CAM correlation |
+|---|---|---|---|---|---|---|
+| 00004 | 1.5e-7 / 1.9e-7 | 6.9e-6 | 0 | 2212 / 2212 | 2.4e-6 | 0.999999999998 |
+| 00229 | 9.9e-9 / 2.0e-9 | 1.9e-6 | 0 | 1547 / 1547 | 8.0e-7 | 0.999999999999 |
+| 00394 | 9.9e-9 / 8.8e-10 | 1.4e-6 | 0 | 3682 / 3682 | 4.8e-7 | 0.999999999999 |
+
+Tolerances: class probabilities and segmentation probability 1e-4; Grad-CAM max diff 1e-3; Grad-CAM correlation at least 0.999. Input image SHA-256 values match the fixture JSON `sha256` fields.
+
+**Folder-label check: 5/8 correct** on the 8 local test images, using folder labels from `integration_v3_results.csv` (`true` column). Filename tags are not treated as ground truth.
+
+| Image | Folder label | Predicted | Confidence | Note |
+|---|---|---|---|---|
+| 00004 | glioma | pituitary | 0.72 | miss |
+| 00276 | meningioma | no_tumor | 0.95 | confident miss, sent to ML owner |
+| 00280 | meningioma | no_tumor | 0.56 | miss |
+
+Backend predictions and confidences match the integration run for all 8 images, so these misses come from the model, not from label mapping. The 10–20 image target is not met yet: 8 images locally, 2–12 more labelled images needed. The 00394 filename tag ("me") still needs the ML owner to confirm its folder label.
+
+**Receipt retry (report reservation):** a report that fails with 500 or 503 no longer uses up its analysis receipt. The receipt is reserved for 60 seconds while the PDF is built and committed only after success. A concurrent request for the same receipt gets 409 while the first one is in progress. Backend pytest after this change: 268 passed (14 new tests in `tests/test_report_reservations.py`, including the failed-build-then-retry flow). Local guard is process-only; with `REQUIRE_DISTRIBUTED_CONTROLS=true` the Upstash-backed reservation is used (KNOWN_LIMITATIONS 30).
+
+**Hindi PDF:** rendered through fpdf2 with HarfBuzz shaping and the bundled Noto Sans Devanagari font. It remains an unreviewed draft (no Hindi reviewer); text extraction is still unreliable (KNOWN_LIMITATIONS 23).
+
+Not verified in this pass: GitHub Actions on the reservation and Hindi-font commits, the Docker build, a clean-machine Node setup, and the 10–20 image label check.
+
 ## Release boundary
 
 Passing automated tests is not equivalent to production approval or clinical validation. Managed database migration execution, real authentication/signing secrets, physical storage deletion, distributed shared-state behavior, observability, merge/publication/promotion, and any clinical/external validation remain separately controlled gates in `MANUAL_GATES.md`.
