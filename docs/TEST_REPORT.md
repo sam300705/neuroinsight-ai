@@ -91,21 +91,25 @@ Scope: the v3.2 worker compared with the ML owner's golden fixtures, plus a smal
 
 Tolerances: class probabilities and segmentation probability 1e-4; Grad-CAM max diff 1e-3; Grad-CAM correlation at least 0.999. Input image SHA-256 values match the fixture JSON `sha256` fields.
 
-**Folder-label check: 5/8 correct** on the 8 local test images, using folder labels from `integration_v3_results.csv` (`true` column). Filename tags are not treated as ground truth.
+**Folder-label check: 5/10 correct** on 10 test images. Labels are folder labels: the `true` column of `integration_v3_results.csv` for the first eight images, and the ML owner's confirmation for 00229 and 00394. Filename tags agree with these labels.
 
 | Image | Folder label | Predicted | Confidence | Note |
 |---|---|---|---|---|
 | 00004 | glioma | pituitary | 0.72 | miss |
-| 00276 | meningioma | no_tumor | 0.95 | confident miss, sent to ML owner |
-| 00280 | meningioma | no_tumor | 0.56 | miss |
+| 00229 | glioma | meningioma | 0.998 | miss; known hard case (ML owner) |
+| 00276 | meningioma | no_tumor | 0.95 | miss; known hard case; presence 0.018, no mask, no review flag |
+| 00280 | meningioma | no_tumor | 0.56 | miss; known hard case; presence 0.246, no mask, review flag set |
+| 00394 | meningioma | glioma | 0.996 | miss; known hard case (ML owner) |
 
-Backend predictions and confidences match the integration run for all 8 images, so these misses come from the model, not from label mapping. The 10–20 image target is not met yet: 8 images locally, 2–12 more labelled images needed. The 00394 filename tag ("me") still needs the ML owner to confirm its folder label.
+This set is not a random sample. Five of the ten images are known errors: three of the first eight, plus 00229 and 00394, which the ML owner selected as high-confidence errors. The 5/10 result therefore checks label mapping and sanity, not model accuracy. Model accuracy must come from the full test-set evaluation. The ML owner reports 18 errors in 1000 test images; this has not been verified here.
+
+Backend predictions and confidences match the integration run for the eight CSV images, and the two fixture images match the parity run. The label-check script prints `OVERALL: FAIL` and exits with code 1 because it treats three or more label errors as a mapping warning. For this set, all five errors are the expected known cases, so the mapping is consistent.
 
 **Receipt retry (report reservation):** a report that fails with 500 or 503 no longer uses up its analysis receipt. The receipt is reserved for 60 seconds while the PDF is built and committed only after success. A concurrent request for the same receipt gets 409 while the first one is in progress. Backend pytest after this change: 268 passed (14 new tests in `tests/test_report_reservations.py`, including the failed-build-then-retry flow). Local guard is process-only; with `REQUIRE_DISTRIBUTED_CONTROLS=true` the Upstash-backed reservation is used (KNOWN_LIMITATIONS 30).
 
 **Hindi PDF:** rendered through fpdf2 with HarfBuzz shaping and the bundled Noto Sans Devanagari font. It remains an unreviewed draft (no Hindi reviewer); text extraction is still unreliable (KNOWN_LIMITATIONS 23).
 
-Not verified in this pass: the Docker build, and the 10–20 image label check. The Node clean-clone check is recorded below.
+Not verified in this pass: the Docker build. The Node clean-clone check is recorded below.
 
 ## Node clean-clone check (20 December 2026)
 
