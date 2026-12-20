@@ -105,7 +105,20 @@ Backend predictions and confidences match the integration run for all 8 images, 
 
 **Hindi PDF:** rendered through fpdf2 with HarfBuzz shaping and the bundled Noto Sans Devanagari font. It remains an unreviewed draft (no Hindi reviewer); text extraction is still unreliable (KNOWN_LIMITATIONS 23).
 
-Not verified in this pass: GitHub Actions on the reservation and Hindi-font commits, the Docker build, a clean-machine Node setup, and the 10–20 image label check.
+Not verified in this pass: the Docker build, and the 10–20 image label check. The Node clean-clone check is recorded below.
+
+## Node clean-clone check (20 December 2026)
+
+Fresh clone of `feature/backend-v32-integration` at `8b1be8c`, Node 22, pnpm 10.4.1 (the version pinned in `package.json`), run from a Linux sandbox rather than a Windows machine.
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | passed |
+| `pnpm check` (TypeScript) | passed |
+| `pnpm test` | **295/295 passed** across 55 files |
+| `pnpm build` | passed; main JS bundle 473.61 kB, below the 768,000-byte budget |
+
+pnpm ignored the build scripts of `@tailwindcss/oxide` and `esbuild` during install; the build still succeeded. The test count differs from the `e60272a` baseline above because the branch has added tests since then.
 
 ## Release boundary
 
