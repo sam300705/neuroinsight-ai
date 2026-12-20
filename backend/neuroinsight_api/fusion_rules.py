@@ -114,3 +114,36 @@ def fuse(
         mask_notes=mask_notes,
         status="complete",
     )
+
+
+# The handoff pipeline (ML owner's run_pipeline) is the decision source at runtime. Its review
+# reasons are plain text, so each known reason is mapped here to a stable rule ID. A reason that
+# matches no rule is reported as RULE_UNMAPPED, never dropped, so a new pipeline reason shows up.
+RULE_UNMAPPED = "R_UNMAPPED"
+RULE_MASK_UNCERTAIN = "R4_MASK_UNCERTAIN"
+_PIPELINE_REASON_RULES: tuple[tuple[str, str], ...] = (
+    ("low classifier confidence", "R1_LOW_CONFIDENCE"),
+    ("classifier: no_tumor, but segmentation found a tumor region", "R2_NO_TUMOR_BUT_MASK"),
+    ("segmentation found no tumor region", "R3_TUMOR_BUT_NO_MASK"),
+)
+
+
+def triggered_rules_from_pipeline(review_reasons: list[str], mask_uncertain: bool) -> list[str]:
+    """Return the rule IDs behind a pipeline result, in the order the reasons were produced.
+
+    This names the branch that raised each flag. It does not decide anything: the pipeline's
+    flags remain the source of truth, and this mapping is tested against its reason text.
+    """
+    rules: list[str] = []
+    for reason in review_reasons:
+        for needle, rule_id in _PIPELINE_REASON_RULES:
+            if needle in reason:
+                rule_id_found = rule_id
+                break
+        else:
+            rule_id_found = RULE_UNMAPPED
+        if rule_id_found not in rules:
+            rules.append(rule_id_found)
+    if mask_uncertain and RULE_MASK_UNCERTAIN not in rules:
+        rules.append(RULE_MASK_UNCERTAIN)
+    return rules

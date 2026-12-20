@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .fusion_rules import RULES_VERSION
+
 
 class AnalysisMode(str, Enum):
     CLASSIFICATION = "classification"
@@ -50,6 +52,8 @@ class V32Finding(BaseModel):
     tumor_pct_of_brain: float | None = Field(ge=0)
     mask_png_base64: str | None = Field(default=None, max_length=14_000_000)
     overlay_png_base64: str | None = Field(default=None, max_length=20_000_000)
+    rule_version: str = Field(default=RULES_VERSION, max_length=20)
+    triggered_rules: list[str] = Field(default_factory=list, max_length=8)
 
 
 class AnalysisResponse(BaseModel):

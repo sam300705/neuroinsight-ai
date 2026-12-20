@@ -35,7 +35,11 @@ Key fields:
 - `model_confidence_score` (0–1, or null), `calibrated` (bool), `uncertainty_reason`, `manual_review_recommended`
 - `measurement`: `kind` (`unavailable` | `relative_area` | `physical_area` | `physical_volume`), `pixel_count`, `occupancy_percent`, `unit`, `metadata_confirmed`, `limitation`
 - `grad_cam_url`, `grad_cam_png_base64`, `segmentation_mask_url`, `analysis_receipt` (signed, used by `/report`)
-- `finding` (V32 finding: `class`, `confidence`, `final_label`, `tumor_detected`, `needs_review`, `review_reasons`, `mask_uncertain`, `mask_notes`, `image{width,height}`, `bbox`, `tumor_area_px`, `tumor_pct_of_image`, `tumor_pct_of_brain`, `mask_png_base64`, `overlay_png_base64`)
+- `finding` (V32 finding: `class`, `confidence`, `final_label`, `tumor_detected`, `needs_review`, `review_reasons`, `mask_uncertain`, `mask_notes`, `image{width,height}`, `bbox`, `tumor_area_px`, `tumor_pct_of_image`, `tumor_pct_of_brain`, `mask_png_base64`, `overlay_png_base64`, `rule_version`, `triggered_rules`)
+  - `rule_version`: fusion rule set version (currently `r1`).
+  - `triggered_rules`: IDs of the branches behind the review flags, in the order the reasons were produced. `R1_LOW_CONFIDENCE`, `R2_NO_TUMOR_BUT_MASK`, `R3_TUMOR_BUT_NO_MASK`, `R4_MASK_UNCERTAIN`. A reason text that matches no rule appears as `R_UNMAPPED` (never dropped). Names differ from blueprint 4.5 (`triggered_by`) on purpose: the IDs are more specific than branch names.
+  - The flags come from the handoff pipeline; these IDs only name the rule behind each flag. They are not a second decision.
+  - Both fields are optional in the Node summary schema (`shared/v32Finding.ts`) so records saved before this change still parse.
 - `warnings[]`, `limitations[]`
 
 ### `POST /api/v1/chat`
