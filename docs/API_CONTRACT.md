@@ -59,7 +59,8 @@ Response: `application/pdf` attachment.
 
 Errors:
 - 422 receipt invalid, expired, or mismatched
-- 409 receipt already used (replay)
+- 409 receipt already used (replay), or a report for this receipt is already being generated
+- A failed report (500, or 503 for Hindi without a font) does not use up the receipt; retry with the same receipt
 - 503 signing not configured, replay guard unavailable, or Hindi font not configured (`REPORT_FONT_HI`)
 - 500 generation failed
 

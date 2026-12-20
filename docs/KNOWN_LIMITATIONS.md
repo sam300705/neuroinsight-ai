@@ -51,6 +51,6 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 ## Reports and receipts
 
 29. **The classification PDF has no Grad-CAM image.** For a classification finding the signed receipt binds the mask hash but not Grad-CAM, so Grad-CAM is left out of the report.
-30. **Each analysis receipt is single-use and expires** after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300 s, maximum 900 s). Clients must run a new analysis for each report, including for the second language.
+30. **Each analysis receipt is single-use once a PDF is delivered, and expires** after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300 s, maximum 900 s). A failed report build releases the receipt for retry; a reservation lasts 60 s. The local guard is process-only; set `REQUIRE_DISTRIBUTED_CONTROLS=true` with Upstash for shared replay protection. Clients must run a new analysis for each report, including for the second language.
 31. **A report needs the analysis mask.** The report request must send `segmentation_png_base64` from the analysis result. Clients that omit it receive HTTP 422.
 32. **Performance is measured on one CPU-only WSL machine** (8 images, 3 runs). Warm analyze p50 is about 4.6 s and the worker uses about 2 GB RSS. These figures are not a deployment target. GPU and other hosts are not measured.

@@ -22,11 +22,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from . import analysis_receipts as receipt_module
-from .analysis_receipts import AnalysisReceiptError, issue_analysis_receipt, verify_analysis_receipt
+from .analysis_receipts import RESERVATION_LEASE_SECONDS, AnalysisReceiptError, issue_analysis_receipt, verify_analysis_receipt
 from .constants import ACADEMIC_DISCLAIMER, GLIOMA_SCOPE_DISCLAIMER, MAX_MULTIPART_REQUEST_BYTES, MAX_REPORT_REQUEST_BYTES, MAX_UPLOAD_BYTES, MODEL_UNAVAILABLE_MESSAGE
 from .offline_faq import answer_offline
 from .rate_limit import FixedWindowRateLimiter
-from .distributed_controls import SharedControls, SharedControlUnavailable, SharedReplayDetected
+from .distributed_controls import SharedControls, SharedControlUnavailable, SharedReplayDetected, SharedReplayInProgress
 from .inference_execution import InferenceBusyError, inference_concurrency_limiter
 from .research_assistant import answer_research_question
 from .report_execution import ReportBusyError, report_concurrency_limiter
@@ -536,14 +536,17 @@ async def report(request: ReportRequest):
             current_time = int(time.time())
             verified_receipt = verify_analysis_receipt(request.analysis_receipt, grad_cam, mask=mask, now=current_time)
             try:
-                await shared_controls.consume_receipt_once(
+                await shared_controls.reserve_receipt(
                     receipt_id=verified_receipt.receipt_id,
                     expires_at=verified_receipt.expires_at,
                     now=current_time,
-                    local_fallback=lambda: receipt_module.receipt_replay_guard.consume_once(
+                    lease_seconds=RESERVATION_LEASE_SECONDS,
+                    local_reserve=lambda: receipt_module.receipt_replay_guard.reserve(
                         verified_receipt.receipt_id, verified_receipt.expires_at, current_time
                     ),
                 )
+            except SharedReplayInProgress as exc:
+                raise AnalysisReceiptError("in_progress") from exc
             except SharedReplayDetected as exc:
                 raise AnalysisReceiptError("replayed") from exc
             except SharedControlUnavailable as exc:
@@ -553,16 +556,43 @@ async def report(request: ReportRequest):
                 raise HTTPException(status_code=503, detail="Report integrity signing is not configured; report generation is unavailable.") from exc
             if exc.category == "replayed":
                 raise HTTPException(status_code=409, detail="This report receipt has already been used; generate a fresh analysis result.") from exc
+            if exc.category == "in_progress":
+                raise HTTPException(status_code=409, detail="A report for this analysis is already being generated. Wait for it to finish, then try again if needed.") from exc
             if exc.category == "replay_guard_unavailable":
                 raise HTTPException(status_code=503, detail="Shared report replay protection is unavailable; report generation is temporarily disabled.") from exc
             raise HTTPException(status_code=422, detail="The report receipt is invalid, expired, or does not match the server-issued Mode A analysis.") from exc
+        # The reservation becomes permanent only after the PDF exists. Any failure releases it so the
+        # same receipt can be retried; a delivered PDF always leaves the receipt consumed.
+        settled = False  # True once the receipt is committed, or once another holder owns it: never release then
         try:
-            pdf = await asyncio.to_thread(build_report, verified_receipt.analysis, grad_cam, mask, request.locale)
-        except ReportLocaleUnavailableError as exc:
-            raise HTTPException(status_code=503, detail="Hindi report output is not configured on this server (REPORT_FONT_HI).") from exc
-        except Exception as exc:
-            logger.error("report_generation_failed:error_type=%s", type(exc).__name__)
-            raise HTTPException(status_code=500, detail="The research report could not be generated.") from exc
+            try:
+                pdf = await asyncio.to_thread(build_report, verified_receipt.analysis, grad_cam, mask, request.locale)
+            except ReportLocaleUnavailableError as exc:
+                raise HTTPException(status_code=503, detail="Hindi report output is not configured on this server (REPORT_FONT_HI).") from exc
+            except Exception as exc:
+                logger.error("report_generation_failed:error_type=%s", type(exc).__name__)
+                raise HTTPException(status_code=500, detail="The research report could not be generated.") from exc
+            commit_time = int(time.time())
+            await shared_controls.commit_receipt(
+                receipt_id=verified_receipt.receipt_id,
+                expires_at=verified_receipt.expires_at,
+                now=commit_time,
+                local_commit=lambda: receipt_module.receipt_replay_guard.commit(
+                    verified_receipt.receipt_id, verified_receipt.expires_at, commit_time
+                ),
+            )
+            settled = True
+        except (SharedReplayDetected, AnalysisReceiptError) as exc:
+            settled = True  # our lease was lost; the current holder owns the reservation now
+            raise HTTPException(status_code=409, detail="The report reservation expired before the PDF could be delivered; generate a fresh analysis result.") from exc
+        except SharedControlUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Shared report replay protection is unavailable; report generation is temporarily disabled.") from exc
+        finally:
+            if not settled:
+                await shared_controls.release_receipt(
+                    receipt_id=verified_receipt.receipt_id,
+                    local_release=lambda: receipt_module.receipt_replay_guard.release(verified_receipt.receipt_id),
+                )
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="neuroinsight-{verified_receipt.analysis.scan_id}.pdf"'})
 
 

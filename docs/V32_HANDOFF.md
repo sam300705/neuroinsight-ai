@@ -101,7 +101,7 @@ The source overlay and classifier attention are transient. The signed report can
 
 - A report request sends back what the analysis returned: `analysis_receipt`, plus `segmentation_png_base64` set to `finding.mask_png_base64` when the analysis has a mask. The receipt binds the mask hash, so a missing mask returns 422.
 - For a classification finding, the receipt does not bind Grad-CAM. Do not send `grad_cam_png_base64` in that case. The PDF then has no Grad-CAM image.
-- Each receipt is single-use (replay protection). EN and HI reports need separate analyses.
+- Each receipt is single-use once a PDF is delivered (replay protection). While a PDF is being built the receipt is reserved for 60 s, so a second request gets 409 "already being generated". If the build fails (500), Hindi is not configured (503) or the request is interrupted, the reservation is released and the same receipt can be retried. EN and HI reports need separate analyses.
 - A receipt expires after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300, maximum 900). Request the report before it expires.
 - `REPORT_FONT_HI` must be the absolute path to the Devanagari TTF. Without it, Hindi reports return 503. English reports do not need it.
 - `analysis_receipt: null` means `ANALYSIS_RECEIPT_SECRET` was not set when the API started. It must be at least 32 bytes. Restart the API with it set.
