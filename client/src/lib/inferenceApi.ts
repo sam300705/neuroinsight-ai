@@ -200,23 +200,42 @@ export async function generateResearchReport(
   analysis: InferenceAnalysisResponse,
   fetchImpl: typeof fetch = fetch,
   timeoutMs = REPORT_TIMEOUT_MS,
+  locale: "en" | "hi" = "en",
 ): Promise<{ ok: true; base64: string } | { ok: false; message: string }> {
   const baseUrl = apiBaseUrl();
   if (!baseUrl) return { ok: false, message: "The validation service is not configured, so no derived report can be generated." };
   if (!analysis.analysis_receipt) return { ok: false, message: "This result does not include a current server-issued report receipt, so a derived report cannot be generated." };
 
   try {
-    const response = await fetchWithTimeout(fetchImpl, `${baseUrl}/api/v1/report`, {
+    const endpoint = `${baseUrl}/api/v1/report`;
+    const options = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(analysis.finding ? {
+      body: JSON.stringify({
+        locale,
         analysis_receipt: analysis.analysis_receipt,
-        segmentation_png_base64: analysis.finding.mask_png_base64,
-      } : {
-        analysis_receipt: analysis.analysis_receipt,
-        grad_cam_png_base64: analysis.grad_cam_png_base64 ?? null,
+        ...(analysis.finding
+          ? { segmentation_png_base64: analysis.finding.mask_png_base64 }
+          : { grad_cam_png_base64: analysis.grad_cam_png_base64 ?? null }),
       }),
-    }, timeoutMs);
+    };
+    let response = await fetchWithTimeout(fetchImpl, endpoint, options, timeoutMs);
+    if (response.status === 500 || response.status === 503) {
+      // The server releases the receipt after a failed build. Retry just the PDF once.
+      response = await fetchWithTimeout(fetchImpl, endpoint, options, timeoutMs);
+    }
+    if (response.status === 409) {
+      const error = await response.json().catch(() => null);
+      const expired = String(error?.detail).includes("generate a fresh analysis");
+      return { ok: false, message: expired
+        ? (locale === "hi" ? "नई रिपोर्ट के लिए फिर से विश्लेषण करें।" : "Run a new analysis to generate another report.")
+        : (locale === "hi" ? "आपकी रिपोर्ट पहले से बन रही है। कृपया प्रतीक्षा करें।" : "Your report is already being generated. Please wait.") };
+    }
+    if (response.status === 500 || response.status === 503) {
+      return { ok: false, message: locale === "hi"
+        ? "रिपोर्ट नहीं बन सकी। इसी परिणाम से दोबारा प्रयास करें या अंग्रेज़ी चुनें।"
+        : "Report generation failed. Try again with this result." };
+    }
     if (!response.ok) return { ok: false, message: "The validation service could not generate the derived research report." };
     const declaredLength = Number(response.headers.get("Content-Length"));
     if (Number.isFinite(declaredLength) && declaredLength > MAX_REPORT_BYTES) {
