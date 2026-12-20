@@ -57,14 +57,14 @@ class ReceiptReplayGuard:
     def __init__(self, max_entries: int = MAX_CONSUMED_RECEIPTS):
         self.max_entries = max_entries
         self._consumed: dict[str, int] = {}
-        self._reserved: dict[str, tuple[int, int]] = {}  # receipt_id -> (lease_expires_at, receipt_expires_at)
+        self._reserved: dict[str, tuple[int, int, str]] = {}  # lease expiry, receipt expiry, owner
         self._lock = threading.Lock()
 
     def _purge(self, now: int) -> None:
         self._consumed = {key: expiry for key, expiry in self._consumed.items() if expiry > now}
         self._reserved = {key: value for key, value in self._reserved.items() if value[0] > now and value[1] > now}
 
-    def reserve(self, receipt_id: str, expires_at: int, now: int, lease_seconds: int = RESERVATION_LEASE_SECONDS) -> None:
+    def reserve(self, receipt_id: str, expires_at: int, now: int, lease_seconds: int = RESERVATION_LEASE_SECONDS, *, owner: str = "") -> None:
         with self._lock:
             self._purge(now)
             if receipt_id in self._consumed:
@@ -74,18 +74,20 @@ class ReceiptReplayGuard:
             if len(self._consumed) + len(self._reserved) >= self.max_entries:
                 raise AnalysisReceiptError("replay_guard_full")
             lease = min(max(1, int(lease_seconds)), max(1, expires_at - now))
-            self._reserved[receipt_id] = (now + lease, expires_at)
+            self._reserved[receipt_id] = (now + lease, expires_at, owner)
 
-    def commit(self, receipt_id: str, expires_at: int, now: int) -> None:
+    def commit(self, receipt_id: str, expires_at: int, now: int, *, owner: str = "") -> None:
         with self._lock:
             self._purge(now)
-            if self._reserved.pop(receipt_id, None) is None:
+            if receipt_id not in self._reserved or self._reserved[receipt_id][2] != owner:
                 raise AnalysisReceiptError("reservation_lost")
+            del self._reserved[receipt_id]
             self._consumed[receipt_id] = expires_at
 
-    def release(self, receipt_id: str) -> None:
+    def release(self, receipt_id: str, *, owner: str = "") -> None:
         with self._lock:
-            self._reserved.pop(receipt_id, None)
+            if receipt_id in self._reserved and self._reserved[receipt_id][2] == owner:
+                del self._reserved[receipt_id]
 
     def consume_once(self, receipt_id: str, expires_at: int, now: int) -> None:
         self.reserve(receipt_id, expires_at, now)

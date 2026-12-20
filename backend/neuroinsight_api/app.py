@@ -537,15 +537,16 @@ async def report(request: ReportRequest):
             raise HTTPException(status_code=422, detail="Report image payload must be valid base64.") from exc
         try:
             current_time = int(time.time())
+            owner = uuid.uuid4().hex
             verified_receipt = verify_analysis_receipt(request.analysis_receipt, grad_cam, mask=mask, now=current_time)
             try:
                 await shared_controls.reserve_receipt(
-                    receipt_id=verified_receipt.receipt_id,
+                    owner=owner, receipt_id=verified_receipt.receipt_id,
                     expires_at=verified_receipt.expires_at,
                     now=current_time,
                     lease_seconds=RESERVATION_LEASE_SECONDS,
                     local_reserve=lambda: receipt_module.receipt_replay_guard.reserve(
-                        verified_receipt.receipt_id, verified_receipt.expires_at, current_time
+                        verified_receipt.receipt_id, verified_receipt.expires_at, current_time, owner=owner
                     ),
                 )
             except SharedReplayInProgress as exc:
@@ -577,11 +578,11 @@ async def report(request: ReportRequest):
                 raise HTTPException(status_code=500, detail="The research report could not be generated.") from exc
             commit_time = int(time.time())
             await shared_controls.commit_receipt(
-                receipt_id=verified_receipt.receipt_id,
+                owner=owner, receipt_id=verified_receipt.receipt_id,
                 expires_at=verified_receipt.expires_at,
                 now=commit_time,
                 local_commit=lambda: receipt_module.receipt_replay_guard.commit(
-                    verified_receipt.receipt_id, verified_receipt.expires_at, commit_time
+                    verified_receipt.receipt_id, verified_receipt.expires_at, commit_time, owner=owner
                 ),
             )
             settled = True
@@ -593,8 +594,8 @@ async def report(request: ReportRequest):
         finally:
             if not settled:
                 await shared_controls.release_receipt(
-                    receipt_id=verified_receipt.receipt_id,
-                    local_release=lambda: receipt_module.receipt_replay_guard.release(verified_receipt.receipt_id),
+                    owner=owner, receipt_id=verified_receipt.receipt_id,
+                    local_release=lambda: receipt_module.receipt_replay_guard.release(verified_receipt.receipt_id, owner=owner),
                 )
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="neuroinsight-{verified_receipt.analysis.scan_id}.pdf"'})
 

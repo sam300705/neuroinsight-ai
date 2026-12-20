@@ -115,8 +115,11 @@ def test_expired_lease_without_commit_allows_retry_but_stale_commit_is_refused()
 def test_only_one_pdf_is_committed_when_a_lease_is_taken_over():
     guard = ReceiptReplayGuard()
     guard.reserve("r1", expires_at=1_300, now=1_000, lease_seconds=60)
-    guard.reserve("r1", expires_at=1_300, now=1_061, lease_seconds=60)  # first holder's lease expired
-    guard.commit("r1", expires_at=1_300, now=1_062)  # one PDF is delivered
+    guard.reserve("r1", expires_at=1_300, now=1_061, lease_seconds=60, owner="new")
+    guard.release("r1")  # stale failure cannot clear the new lease
+    with pytest.raises(AnalysisReceiptError):
+        guard.commit("r1", expires_at=1_300, now=1_062)
+    guard.commit("r1", expires_at=1_300, now=1_062, owner="new")
     with pytest.raises(AnalysisReceiptError) as second:
         guard.commit("r1", expires_at=1_300, now=1_063)
     assert second.value.category == "reservation_lost"
@@ -152,34 +155,34 @@ def run(coro):
 def test_shared_reserve_accepts_ok_and_maps_states_to_errors():
     controls = SharedControls(ScriptedRedis(["OK", "reserved", "1", b"consumed"]), required=True)
     noop = lambda: None
-    run(controls.reserve_receipt(receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
+    run(controls.reserve_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
     with pytest.raises(SharedReplayInProgress):
-        run(controls.reserve_receipt(receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
+        run(controls.reserve_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
     with pytest.raises(SharedReplayDetected):
-        run(controls.reserve_receipt(receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
+        run(controls.reserve_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
     with pytest.raises(SharedReplayDetected):
-        run(controls.reserve_receipt(receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
+        run(controls.reserve_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=noop))
 
 
 def test_shared_commit_requires_a_live_reservation():
     controls = SharedControls(ScriptedRedis([1, 0]), required=True)
     noop = lambda: None
-    run(controls.commit_receipt(receipt_id="r", expires_at=2_000, now=1_000, local_commit=noop))
+    run(controls.commit_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, local_commit=noop))
     with pytest.raises(SharedReplayDetected):
-        run(controls.commit_receipt(receipt_id="r", expires_at=2_000, now=1_000, local_commit=noop))
+        run(controls.commit_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, local_commit=noop))
 
 
 def test_shared_release_is_best_effort_and_always_releases_locally():
     released = []
     controls = SharedControls(ScriptedRedis(error=OSError("network down")), required=True)
-    run(controls.release_receipt(receipt_id="r", local_release=lambda: released.append(True)))
+    run(controls.release_receipt(owner="test", receipt_id="r", local_release=lambda: released.append(True)))
     assert released == [True]
 
 
 def test_shared_reserve_fails_closed_when_required_and_redis_is_down():
     controls = SharedControls(ScriptedRedis(error=TimeoutError()), required=True)
     with pytest.raises(SharedControlUnavailable):
-        run(controls.reserve_receipt(receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=lambda: None))
+        run(controls.reserve_receipt(owner="test", receipt_id="r", expires_at=2_000, now=1_000, lease_seconds=60, local_reserve=lambda: None))
 
 
 # ---- endpoint: failures do not burn the receipt ----
