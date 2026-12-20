@@ -59,6 +59,71 @@ No recent runtime errors or unresolved preview toolbar threads were observed dur
 
 Commit `c675b4d1960f35518be466c1c7b896b54a2957d7` replaces the older Node-20-targeting action pins with exact commit SHAs for current Node-24-capable releases and pins the uv binary to `0.12.13`, the version already observed to pass the full matrix. This changes CI infrastructure only, not model/application runtime behavior.
 
+## v3.2 backend verification (18 December 2026, WSL, CPU-only)
+
+Scope: backend integration with the v3.2 handoff on one Linux (WSL) machine. Not a deployment, clinical or external validation.
+
+| Check | Result |
+|---|---|
+| Handoff SHA-256 against `v32_artifacts.json` (all files) | ALL MATCH |
+| Handoff regression check (`regression_check.py`) | PASS, 8/8 |
+| API `/analyze` for the same 8 images (classification) | class, confidence and area match the regression output |
+| Non-square mapping (640x400) | PASS: image, mask, overlay, area and bbox match the original size; Grad-CAM 640x400 |
+| Backend pytest | 254 passed |
+| Report EN and HI (signed receipt, mask bound) | HTTP 200 for all 8 images in the perf run; HI PDF checked visually |
+| Analyze latency, warm (8 images x 3 runs) | p50 about 4.6 s, p95 about 4.7 s |
+| Report latency, EN | p50 about 13 ms |
+| Worker RSS | about 2 GB, roughly stable across the run (1988.8 to 1993.4 MB) |
+
+Not verified in this pass: GitHub Actions on the new commits, the Docker container, other machines, GPU hosts, and the clean-machine setup from the README. Hindi copy-paste and text extraction are not reliable (KNOWN_LIMITATIONS 23).
+
+## v3.2 golden parity and label check (20 December 2026, WSL, CPU-only)
+
+Scope: the v3.2 worker compared with the ML owner's golden fixtures, plus a small folder-label check. Not clinical, external or patient-independent validation. Fixture images, masks and generated outputs are private and are not committed.
+
+**Golden parity: 3/3 PASS** (`segmentation-models-pytorch==0.6.0` pinned; no downgrade needed).
+
+| Fixture | Class prob max diff (raw / calibrated) | Seg prob max diff | Mask pixel mismatch | tumor_px (got / expected) | Grad-CAM max diff | Grad-CAM correlation |
+|---|---|---|---|---|---|---|
+| 00004 | 1.5e-7 / 1.9e-7 | 6.9e-6 | 0 | 2212 / 2212 | 2.4e-6 | 0.999999999998 |
+| 00229 | 9.9e-9 / 2.0e-9 | 1.9e-6 | 0 | 1547 / 1547 | 8.0e-7 | 0.999999999999 |
+| 00394 | 9.9e-9 / 8.8e-10 | 1.4e-6 | 0 | 3682 / 3682 | 4.8e-7 | 0.999999999999 |
+
+Tolerances: class probabilities and segmentation probability 1e-4; Grad-CAM max diff 1e-3; Grad-CAM correlation at least 0.999. Input image SHA-256 values match the fixture JSON `sha256` fields.
+
+**Folder-label check: 5/10 correct** on 10 test images. Labels are folder labels: the `true` column of `integration_v3_results.csv` for the first eight images, and the ML owner's confirmation for 00229 and 00394. Filename tags agree with these labels.
+
+| Image | Folder label | Predicted | Confidence | Note |
+|---|---|---|---|---|
+| 00004 | glioma | pituitary | 0.72 | miss |
+| 00229 | glioma | meningioma | 0.998 | miss; known hard case (ML owner) |
+| 00276 | meningioma | no_tumor | 0.95 | miss; known hard case; presence 0.018, no mask, no review flag |
+| 00280 | meningioma | no_tumor | 0.56 | miss; known hard case; presence 0.246, no mask, review flag set |
+| 00394 | meningioma | glioma | 0.996 | miss; known hard case (ML owner) |
+
+This set is not a random sample. Five of the ten images are known errors: three of the first eight, plus 00229 and 00394, which the ML owner selected as high-confidence errors. The 5/10 result therefore checks label mapping and sanity, not model accuracy. Model accuracy must come from the full test-set evaluation. The ML owner reports 18 errors in 1000 test images; this has not been verified here.
+
+Backend predictions and confidences match the integration run for the eight CSV images, and the two fixture images match the parity run. The label-check script prints `OVERALL: FAIL` and exits with code 1 because it treats three or more label errors as a mapping warning. For this set, all five errors are the expected known cases, so the mapping is consistent.
+
+**Receipt retry (report reservation):** a report that fails with 500 or 503 no longer uses up its analysis receipt. The receipt is reserved for 60 seconds while the PDF is built and committed only after success. A concurrent request for the same receipt gets 409 while the first one is in progress. Backend pytest after this change: 268 passed (14 new tests in `tests/test_report_reservations.py`, including the failed-build-then-retry flow). Local guard is process-only; with `REQUIRE_DISTRIBUTED_CONTROLS=true` the Upstash-backed reservation is used (KNOWN_LIMITATIONS 30).
+
+**Hindi PDF:** rendered through fpdf2 with HarfBuzz shaping and the bundled Noto Sans Devanagari font. It remains an unreviewed draft (no Hindi reviewer); text extraction is still unreliable (KNOWN_LIMITATIONS 23).
+
+Not verified in this pass: the Docker build. The Node clean-clone check is recorded below.
+
+## Node clean-clone check (20 December 2026)
+
+Fresh clone of `feature/backend-v32-integration` at `8b1be8c`, Node 22, pnpm 10.4.1 (the version pinned in `package.json`), run from a Linux sandbox rather than a Windows machine.
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | passed |
+| `pnpm check` (TypeScript) | passed |
+| `pnpm test` | **295/295 passed** across 55 files |
+| `pnpm build` | passed; main JS bundle 473.61 kB, below the 768,000-byte budget |
+
+pnpm ignored the build scripts of `@tailwindcss/oxide` and `esbuild` during install; the build still succeeded. The test count differs from the `e60272a` baseline above because the branch has added tests since then.
+
 ## Release boundary
 
 Passing automated tests is not equivalent to production approval or clinical validation. Managed database migration execution, real authentication/signing secrets, physical storage deletion, distributed shared-state behavior, observability, merge/publication/promotion, and any clinical/external validation remain separately controlled gates in `MANUAL_GATES.md`.

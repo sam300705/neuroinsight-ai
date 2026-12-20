@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .fusion_rules import RULES_VERSION
+
 
 class AnalysisMode(str, Enum):
     CLASSIFICATION = "classification"
@@ -50,6 +52,8 @@ class V32Finding(BaseModel):
     tumor_pct_of_brain: float | None = Field(ge=0)
     mask_png_base64: str | None = Field(default=None, max_length=14_000_000)
     overlay_png_base64: str | None = Field(default=None, max_length=20_000_000)
+    rule_version: str = Field(default=RULES_VERSION, max_length=20)
+    triggered_rules: list[str] = Field(default_factory=list, max_length=8)
 
 
 class AnalysisResponse(BaseModel):
@@ -96,7 +100,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: str = Field(min_length=1, max_length=1_200)
-    source: Literal["offline_faq", "openai", "gemini"]
+    source: Literal["offline_faq", "openai", "gemini", "groq"]
     category: Literal["model_explanation", "calibration", "abstention", "grad_cam", "mode_boundary", "methodology", "report", "general", "refusal"]
     medical_advice_refused: bool
     manual_review_reminder: bool
@@ -109,3 +113,4 @@ class ReportRequest(BaseModel):
     analysis_receipt: str = Field(min_length=16, max_length=8_192)
     grad_cam_png_base64: str | None = Field(default=None, max_length=14_000_000)
     segmentation_png_base64: str | None = Field(default=None, max_length=14_000_000)
+    locale: Literal["en", "hi"] = "en"

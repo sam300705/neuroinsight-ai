@@ -49,7 +49,7 @@ const artifactRegistrationBaseSchema = z.object({
  * no generic JSON, mask, or 3D MIME type can be registered through this API.
  */
 export const artifactRegistrationSchema = z.discriminatedUnion("artifactType", [
-  artifactRegistrationBaseSchema.extend({ artifactType: z.literal("report"), contentType: z.literal("application/pdf") }),
+  artifactRegistrationBaseSchema.extend({ artifactType: z.literal("report"), locale: z.enum(["hi", "en"]).optional(), contentType: z.literal("application/pdf") }),
   artifactRegistrationBaseSchema.extend({ artifactType: z.literal("grad_cam"), contentType: z.literal("image/png") }),
 ]);
 

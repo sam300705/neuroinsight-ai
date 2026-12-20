@@ -34,6 +34,3 @@ MIN_LUMINANCE_STANDARD_DEVIATION = 8.0
 MIN_LUMINANCE_DYNAMIC_RANGE = 32.0
 MIN_DARK_BORDER_FRACTION = 0.12
 
-# Grad-CAM is an explanatory thumbnail, not a diagnostic-resolution artifact.
-# Bounding it prevents original-resolution float arrays and oversized base64 JSON.
-MAX_GRAD_CAM_EDGE_PIXELS = 512

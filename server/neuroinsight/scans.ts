@@ -71,7 +71,7 @@ export const scansRouter = router({
           uncertaintyReason: result.data.uncertaintyReason ?? null,
           artifacts: artifacts
             .filter(artifact => artifact.scanRecordId === record.id && !artifact.storageKey.startsWith("pending:"))
-            .map(artifact => ({ id: artifact.id, artifactType: artifact.artifactType, contentType: artifact.contentType, createdAt: artifact.createdAt })),
+            .map(artifact => ({ id: artifact.id, hindiDraft: artifact.storageKey.endsWith(".hi.pdf"), artifactType: artifact.artifactType, contentType: artifact.contentType, createdAt: artifact.createdAt })),
         }];
       });
       return {
@@ -115,7 +115,7 @@ export const scansRouter = router({
     }
     const bytes = validateArtifactPayload(input.base64, input.contentType);
     const intentId = crypto.randomUUID();
-    const extension = input.artifactType === "report" ? "pdf" : "png";
+    const extension = input.artifactType === "report" ? (input.locale === "hi" ? "hi.pdf" : "pdf") : "png";
     const attemptSuffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const attemptStorageKey = `neuroinsight/${ctx.user.id}/${input.scanId}/${input.artifactType}_${intentId}_${attemptSuffix}.${extension}`;
 

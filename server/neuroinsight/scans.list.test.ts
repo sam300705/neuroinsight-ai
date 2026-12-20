@@ -167,6 +167,8 @@ it("saves and restores a v3.2 combined finding without image bytes", async () =>
   const scanId = record().scanId;
   const submitted = {
     ...finding,
+    rule_version: "r1",
+    triggered_rules: ["R2_NO_TUMOR_BUT_MASK"],
     review_reasons: [...finding.review_reasons],
     mask_notes: [],
     overlay_png_base64: "must-not-be-persisted",
@@ -188,6 +190,15 @@ it("saves and restores a v3.2 combined finding without image bytes", async () =>
   expect(stored.measurementJson).not.toContain("must-not-be-persisted");
   mockedGetDb.mockResolvedValueOnce(databaseFor([record(stored), record({ id: 11 })]) as never);
   const listed = await caller().list({});
-  expect(listed.items[0]).toMatchObject({ predictedClass: "no_tumor", measurement: { finding } });
+  expect(listed.items[0]).toMatchObject({ predictedClass: "no_tumor", measurement: { finding: { ...finding, rule_version: "r1", triggered_rules: ["R2_NO_TUMOR_BUT_MASK"] } } });
   expect(listed.items[1].modelVersion).toBe("EXP-005");
+});
+
+it("marks saved Hindi PDFs as drafts independently of the active language", async () => {
+  const reports = ["report.hi.pdf", "legacy.pdf"].map((storageKey, id) => ({
+    id, scanRecordId: 10, artifactType: "report", contentType: "application/pdf", storageKey,
+  }));
+  mockedGetDb.mockResolvedValueOnce(databaseFor([record()], reports) as never);
+  const { items } = await caller().list({});
+  expect(items[0].artifacts.map(item => item.hindiDraft)).toEqual([true, false]);
 });

@@ -25,6 +25,20 @@ describe("validateWithInferenceService", () => {
     );
   });
 
+  it("reads the blueprint error body (error.message) and keeps the legacy detail fallback", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const blueprintBody = {
+      error: { code: "INVALID_UPLOAD", message: "Image payload is corrupted or cannot be decoded.", message_key: "error.invalid_upload", request_id: "request-blueprint", retryable: false },
+      request_id: "request-blueprint",
+      detail: "Image payload is corrupted or cannot be decoded.",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(blueprintBody), { status: 422 }));
+
+    const result = await validateWithInferenceService(file, "classification", "request-blueprint", fetchMock);
+
+    expect(result).toEqual({ ok: false, message: "Image payload is corrupted or cannot be decoded." });
+  });
+
   it("preserves an honest model-unavailable server response after validation succeeds", async () => {
     vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
     const fetchMock = vi.fn().mockResolvedValue(
@@ -94,8 +108,25 @@ describe("validateWithInferenceService", () => {
 
     expect(result).toEqual({ ok: true, base64: "JVBERi0xLjc=" });
     expect(fetchMock).toHaveBeenCalledWith("https://inference.example/api/v1/report", expect.objectContaining({ method: "POST", headers: { "Content-Type": "application/json" } }));
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ analysis_receipt: "v1.server-issued-receipt.signature", grad_cam_png_base64: "real-derived-overlay" });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ locale: "en", analysis_receipt: "v1.server-issued-receipt.signature", grad_cam_png_base64: "real-derived-overlay" });
     expect(JSON.stringify(JSON.parse(fetchMock.mock.calls[0][1].body))).not.toMatch(/predicted_class|confidence|model_version|scan_id|warnings|limitations/i);
+  });
+
+  it.each([500, 503])("reuses the Hindi receipt once after %i", async status => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const send = vi.fn().mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(new Response("%PDF-1.7"));
+    expect((await generateResearchReport(realResponse, send, undefined, "hi")).ok).toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][1].body).toBe(send.mock.calls[0][1].body);
+    expect(JSON.parse(send.mock.calls[1][1].body)).toMatchObject({ locale: "hi", analysis_receipt: realResponse.analysis_receipt });
+  });
+
+  it("explains concurrent generation without retrying", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const send = vi.fn().mockResolvedValue(new Response(null, { status: 409 }));
+    expect(await generateResearchReport(realResponse, send)).toMatchObject({ ok: false, message: expect.stringContaining("already being generated") });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("does not request, retry, or fabricate a report when the server did not issue a receipt", async () => {
@@ -146,6 +177,16 @@ describe("validateWithInferenceService", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ answer: "Unvalidated" }), { status: 200 }));
 
     await expect(askResearchExplanation({ question: "Explain Grad-CAM", language: "en" }, fetchMock)).resolves.toEqual({ ok: false, message: "The research explanation response was incomplete." });
+  });
+
+  it("accepts a server-side Groq research answer as a valid source", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      answer: "Groq research explanation.", source: "groq", category: "general", medical_advice_refused: false, manual_review_reminder: true, disclaimer_required: true, safety_notice: safetyNotice,
+    }), { status: 200 }));
+
+    const result = await askResearchExplanation({ question: "Explain confidence", language: "en" }, fetchMock);
+    expect(result).toMatchObject({ ok: true, source: "groq", answer: "Groq research explanation." });
   });
 
   it("rejects an assistant response with an unknown category", async () => {

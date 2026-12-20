@@ -26,6 +26,8 @@ DEFAULT_RECEIPT_TTL_SECONDS = 300
 MAX_RECEIPT_TTL_SECONDS = 900
 MIN_RECEIPT_SECRET_BYTES = 32
 MAX_CONSUMED_RECEIPTS = 2_048
+# A report reservation lasts longer than the 30 s report timeout, then expires so a crashed build can be retried.
+RESERVATION_LEASE_SECONDS = 60
 
 
 class AnalysisReceiptError(ValueError):
@@ -45,21 +47,51 @@ class VerifiedAnalysisReceipt:
 
 
 class ReceiptReplayGuard:
-    """Bounded, process-local single-use guard; not a distributed replay defense."""
+    """Bounded, process-local single-use guard; not a distributed replay defense.
+
+    A receipt is first reserved while a report is being built (lease-limited), then
+    committed once the PDF is ready to deliver. A failed build releases the reservation,
+    so the same receipt can be retried. Only a committed receipt is refused permanently.
+    """
 
     def __init__(self, max_entries: int = MAX_CONSUMED_RECEIPTS):
         self.max_entries = max_entries
         self._consumed: dict[str, int] = {}
+        self._reserved: dict[str, tuple[int, int, str]] = {}  # lease expiry, receipt expiry, owner
         self._lock = threading.Lock()
 
-    def consume_once(self, receipt_id: str, expires_at: int, now: int) -> None:
+    def _purge(self, now: int) -> None:
+        self._consumed = {key: expiry for key, expiry in self._consumed.items() if expiry > now}
+        self._reserved = {key: value for key, value in self._reserved.items() if value[0] > now and value[1] > now}
+
+    def reserve(self, receipt_id: str, expires_at: int, now: int, lease_seconds: int = RESERVATION_LEASE_SECONDS, *, owner: str = "") -> None:
         with self._lock:
-            self._consumed = {key: expiry for key, expiry in self._consumed.items() if expiry > now}
+            self._purge(now)
             if receipt_id in self._consumed:
                 raise AnalysisReceiptError("replayed")
-            if len(self._consumed) >= self.max_entries:
+            if receipt_id in self._reserved:
+                raise AnalysisReceiptError("in_progress")
+            if len(self._consumed) + len(self._reserved) >= self.max_entries:
                 raise AnalysisReceiptError("replay_guard_full")
+            lease = min(max(1, int(lease_seconds)), max(1, expires_at - now))
+            self._reserved[receipt_id] = (now + lease, expires_at, owner)
+
+    def commit(self, receipt_id: str, expires_at: int, now: int, *, owner: str = "") -> None:
+        with self._lock:
+            self._purge(now)
+            if receipt_id not in self._reserved or self._reserved[receipt_id][2] != owner:
+                raise AnalysisReceiptError("reservation_lost")
+            del self._reserved[receipt_id]
             self._consumed[receipt_id] = expires_at
+
+    def release(self, receipt_id: str, *, owner: str = "") -> None:
+        with self._lock:
+            if receipt_id in self._reserved and self._reserved[receipt_id][2] == owner:
+                del self._reserved[receipt_id]
+
+    def consume_once(self, receipt_id: str, expires_at: int, now: int) -> None:
+        self.reserve(receipt_id, expires_at, now)
+        self.commit(receipt_id, expires_at, now)
 
 
 receipt_replay_guard = ReceiptReplayGuard()

@@ -1,5 +1,6 @@
 import hashlib
 import io
+import os
 import stat
 import tempfile
 import unittest
@@ -33,6 +34,7 @@ class ProvisionHandoffTests(unittest.TestCase):
         expected = {"expected_size": len(data), "expected_sha256": hashlib.sha256(data).hexdigest()}
         provision(self.split(data), self.output, **(expected | overrides))
 
+    @unittest.skipIf(os.name == "nt", "POSIX file modes are not enforced on Windows")
     def test_reconstructs_in_suffix_order_and_extracts(self):
         self.provision(self.archive())
         self.assertEqual((self.output / "backend/pipeline.py").read_bytes(), b"test data")

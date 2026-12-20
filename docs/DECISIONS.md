@@ -1,0 +1,25 @@
+# Decisions log — NeuroInsight AI backend
+
+Research prototype only. Not a medical device, not clinically validated, not for clinical use.
+Each entry: decision, status, owner, source. "Open" means not yet decided.
+
+| ID | Decision | Status | Owner | Source |
+|---|---|---|---|---|
+| D1 | Demo routes: `/api/v1/analyze`, `/api/v1/report`, `/api/v1/chat`. Blueprint `/api/v1/predictions` deferred | Decided 16 Dec 2026 | Kumar (frontend) | Kumar's reply |
+| D2 | Error body follows the blueprint shape `{error:{code,message,message_key,request_id,retryable}}`. Top-level `detail` kept as legacy alias until the frontend migration is complete | Decided 16 Dec 2026 | Kumar, Harsh | Kumar's reply; `backend/neuroinsight_api/errors.py` |
+| D3 | Synchronous responses for the demo. No `run_id` polling yet | Decided 16 Dec 2026 | Kumar | Kumar's reply |
+| D4 | Frontend timeouts: analyze 45 s, report 30 s, chat 20 s | Decided 16 Dec 2026 | Kumar | Kumar's reply; `client/src/lib/inferenceApi.ts` |
+| D5 | Classifier temperature is 0.605 (deployed EfficientNetV2-S, folds 0–2). 0.567 belongs to the nine-model ensemble and is recorded as overridden, not used | Decided (ML owner) | ML owner | Model Facts v2, section 1 |
+| D6 | Class order is `glioma, meningioma, no_tumor, pituitary`. Never sorted alphabetically | Decided (ML owner) | ML owner | Model Facts v2; `configs/model-registry.json` |
+| D7 | OR fusion and review rules `r1`: low confidence below 0.90; mask uncertainty above 0.2564 (caution on the mask only) | Decided (ML owner); thresholds provisional/descriptive | ML owner | Model Facts v2, section 3; `backend/neuroinsight_api/fusion_rules.py` |
+| D8 | Area is reported as relative 2D area of the estimated head region in the slice. No mm, cm³ or volume | Decided | Harsh, ML owner | Blueprint 4.7; Model Facts v2 |
+| D9 | Grad-CAM is labelled "qualitative classifier visualization", never a tumor boundary. Demo returns inline base64 (option A) | Decided 16 Dec 2026 | Harsh | Blueprint 4.6; `reporting.py`; `GradCamOverlay.tsx` |
+| D10 | Private storage: random keys, fixed namespaces, root from `NEUROINSIGHT_PRIVATE` outside the repository. Retention, upload size and root path still to confirm | Partly open (S1, S2, S4) | Harsh, Kumar | `backend/neuroinsight_api/private_storage.py`; `docs/STORAGE_ABSTRACTION.md` |
+| D11 | History and run persistence: Kumar's MySQL/Drizzle `scan_records` as single source of truth, or a separate Python database | Open | Harsh, Kumar | `drizzle/schema.ts` |
+| D12 | PDF library is fpdf2 (Hindi works with the bundled Noto Sans Devanagari font and HarfBuzz shaping). `reportlab` was listed in `pyproject.toml` but never imported | Decided 18 Dec: keep fpdf2, reportlab removed | Harsh | `backend/pyproject.toml`; `reporting.py` |
+| D13 | Chatbot providers (Groq, OpenAI, Gemini) are called server-side only. Keys come from environment variables. Raw MRI pixels are never sent | Decided | Harsh | Blueprint 4.10; `research_assistant.py` |
+| D14 | v3.2 inference runs in a separate worker over a Unix socket. Windows returns 503 for inference | Decided | Harsh | `v32_worker.py`; `docs/V32_HANDOFF.md` |
+| D15 | `cross-env` is a runtime dependency so `dev` and `start` run on Windows | Decided 16 Dec 2026 | Kumar | `package.json` |
+| D16 | `cross-spawn` pinned to `>=7.1.1` through a pnpm override to clear audit advisories | Decided 16 Dec 2026 | Harsh | `package.json`; CI `pnpm audit` |
+| D17 | Model artifacts, handoff ZIP and evaluation images stay outside the repository and are never committed | Decided | All | Blueprint 13; `docs/V32_HANDOFF.md` |
+| D18 | Python 3.12 (matches the model environment) instead of the blueprint's suggested 3.11 | Decided | Harsh | `backend/pyproject.toml`; Model Facts v2 |

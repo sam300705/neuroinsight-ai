@@ -18,6 +18,9 @@ export const v32FindingSummarySchema = z.object({
   tumor_area_px: z.number().int().positive().nullable(),
   tumor_pct_of_image: z.number().min(0).max(100).nullable(),
   tumor_pct_of_brain: z.number().min(0).nullable(),
+  // Added with the fusion rule IDs (blueprint 4.5). Optional so records saved before this change still parse.
+  rule_version: z.string().min(1).max(20).optional(),
+  triggered_rules: z.array(z.string().min(1).max(50)).max(8).optional(),
 });
 
 export const v32FindingSchema = v32FindingSummarySchema.extend({

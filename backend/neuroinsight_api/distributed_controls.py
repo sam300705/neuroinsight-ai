@@ -24,6 +24,27 @@ if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 local ttl = redis.call('TTL', KEYS[1])
 return {count, ttl}
 """.strip()
+# Receipt states in the shared store: absent -> "reserved:<owner>" (lease) -> "consumed" (final).
+# A value written by the older single-step guard ("1") is treated as consumed.
+RECEIPT_RESERVE_SCRIPT = """
+local current = redis.call('GET', KEYS[1])
+if current then return current end
+redis.call('SET', KEYS[1], 'reserved:' .. ARGV[2], 'EX', ARGV[1])
+return 'OK'
+""".strip()
+RECEIPT_COMMIT_SCRIPT = """
+if redis.call('GET', KEYS[1]) == ('reserved:' .. ARGV[2]) then
+  redis.call('SET', KEYS[1], 'consumed', 'EX', ARGV[1])
+  return 1
+end
+return 0
+""".strip()
+RECEIPT_RELEASE_SCRIPT = """
+if redis.call('GET', KEYS[1]) == ('reserved:' .. ARGV[1]) then
+  return redis.call('DEL', KEYS[1])
+end
+return 0
+""".strip()
 NAMESPACE_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 logger = logging.getLogger(__name__)
 
@@ -39,6 +60,16 @@ class SharedControlUnavailable(RuntimeError):
 
 class SharedReplayDetected(ValueError):
     """A receipt identifier was already recorded by the shared store."""
+
+
+class SharedReplayInProgress(ValueError):
+    """A receipt is reserved by another report build that has not finished yet."""
+
+
+def _as_text(value: Any) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return "" if value is None else str(value)
 
 
 def _env_flag(name: str) -> bool:
@@ -160,3 +191,72 @@ class SharedControls:
             return
         if result != "OK":
             raise SharedReplayDetected("replayed")
+
+    async def reserve_receipt(
+        self,
+        *,
+        receipt_id: str,
+        expires_at: int,
+        now: int,
+        lease_seconds: int,
+        owner: str,
+        local_reserve: Callable[[], None],
+    ) -> None:
+        ttl = max(1, expires_at - now)
+        lease = max(1, min(int(lease_seconds), ttl))
+        if self.redis is None:
+            if self.required:
+                raise SharedControlUnavailable("distributed_replay_guard_unconfigured")
+            local_reserve()
+            return
+        try:
+            raw = await asyncio.wait_for(
+                self.redis.eval(RECEIPT_RESERVE_SCRIPT, keys=[self._key("receipt", "report", receipt_id)], args=[str(lease), owner]),
+                timeout=self.timeout_seconds,
+            )
+        except Exception as exc:
+            if self.required:
+                raise SharedControlUnavailable("distributed_replay_guard_unavailable") from exc
+            logger.warning("shared_control_fallback:receipt_reserve")
+            local_reserve()
+            return
+        state = _as_text(raw)
+        if state == "OK":
+            return
+        if state == "reserved" or state.startswith("reserved:"):
+            raise SharedReplayInProgress("in_progress")
+        raise SharedReplayDetected("replayed")
+
+    async def commit_receipt(self, *, owner: str, receipt_id: str, expires_at: int, now: int, local_commit: Callable[[], None]) -> None:
+        ttl = max(1, expires_at - now)
+        if self.redis is None:
+            if self.required:
+                raise SharedControlUnavailable("distributed_replay_guard_unconfigured")
+            local_commit()
+            return
+        try:
+            raw = await asyncio.wait_for(
+                self.redis.eval(RECEIPT_COMMIT_SCRIPT, keys=[self._key("receipt", "report", receipt_id)], args=[str(ttl), owner]),
+                timeout=self.timeout_seconds,
+            )
+        except Exception as exc:
+            if self.required:
+                raise SharedControlUnavailable("distributed_replay_guard_unavailable") from exc
+            logger.warning("shared_control_fallback:receipt_commit")
+            local_commit()
+            return
+        if str(_as_text(raw)).strip() != "1":
+            # The reservation expired or was never held, so the PDF must not be delivered.
+            raise SharedReplayDetected("reservation_lost")
+
+    async def release_receipt(self, *, owner: str, receipt_id: str, local_release: Callable[[], None]) -> None:
+        """Best effort: a failed release only delays a retry until the reservation lease expires."""
+        if self.redis is not None:
+            try:
+                await asyncio.wait_for(
+                    self.redis.eval(RECEIPT_RELEASE_SCRIPT, keys=[self._key("receipt", "report", receipt_id)], args=[owner]),
+                    timeout=self.timeout_seconds,
+                )
+            except Exception:
+                logger.warning("shared_control_release_failed:receipt")
+        local_release()
