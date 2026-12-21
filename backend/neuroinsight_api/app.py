@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .errors import error_body
+from .retention import scheduled_cleanup
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
@@ -35,7 +36,8 @@ from .reporting import ReportLocaleUnavailableError, build_report
 from .upload_validation import UploadValidationError, validate_upload
 from .v32_worker import MODEL_VERSION, WorkerClient, WorkerUnavailable
 from .visual_mapping import fit_png_to_size
-from .fusion_rules import RULES_VERSION, triggered_rules_from_pipeline
+from .fusion_rules import RULES_VERSION, class_scores_from_probs, triggered_rules_from_pipeline
+from .review_config import analysis_log_line
 
 
 logger = logging.getLogger(__name__)
@@ -116,7 +118,8 @@ async def lifespan(_: FastAPI):
     path = os.getenv("NEUROINSIGHT_V32_SOCKET")
     app.state.classifier = WorkerClient(Path(path)) if path else None
     try:
-        yield
+        async with scheduled_cleanup():
+            yield
     finally:
         app.state.classifier = None
 
@@ -129,13 +132,6 @@ app = FastAPI(
 )
 
 allowed_origins = _configured_allowed_origins()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=False,
-    allow_methods=["POST", "GET", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Request-ID"],
-)
 
 
 @app.middleware("http")
@@ -254,6 +250,17 @@ async def operational_response_middleware(request: Request, call_next):
     return response
 
 
+# Wrap early rate-limit and error responses so browsers can read them.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    expose_headers=["Retry-After"],
+    allow_credentials=False,
+    allow_methods=["POST", "GET", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Request-ID"],
+)
+
+
 @app.exception_handler(UploadValidationError)
 async def validation_error_handler(request: Request, exc: UploadValidationError):
     request_id = getattr(request.state, "request_id", None)
@@ -365,6 +372,7 @@ async def _classification_result(
         "tumor_pct_of_brain": prediction["tumor_pct_of_brain"] if has_mask else None,
         "rule_version": RULES_VERSION,
         "triggered_rules": triggered_rules_from_pipeline(prediction["review_reasons"], prediction["mask_uncertain"]),
+        "class_scores": class_scores_from_probs(prediction.get("class_probs")),
     })
     low_confidence = any(reason.startswith("low classifier confidence:") for reason in finding.review_reasons)
     analysis = AnalysisResponse(
@@ -395,6 +403,12 @@ async def _classification_result(
             "The predicted outline is an experimental 2D output. Physical measurements and volumetric Mode B are unavailable.",
         ],
     )
+    logger.info(analysis_log_line(
+        request_id=analysis.request_id,
+        model_version=analysis.model_version,
+        status=analysis.status,
+        rule_version=RULES_VERSION,
+    ))
     return analysis.model_copy(update={"analysis_receipt": issue_analysis_receipt(analysis)})
 
 

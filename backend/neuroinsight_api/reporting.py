@@ -11,6 +11,7 @@ from fpdf.enums import XPos, YPos
 
 from .constants import ACADEMIC_DISCLAIMER, GLIOMA_SCOPE_DISCLAIMER, GRAD_CAM_DISCLAIMER
 from .schemas import AnalysisResponse
+from .v32_runtime import MODEL_VERSION, pinned_identifiers
 
 ReportLocale = Literal["en", "hi"]
 HINDI_FONT_FAMILY = "NotoHi"
@@ -22,7 +23,7 @@ class ReportLocaleUnavailableError(RuntimeError):
 
 
 _HI_STRINGS = {
-    "title": "NeuroInsight AI शोध रिपोर्ट",
+    "title": "NeuroInsight AI शोध रिपोर्ट (मसौदा / Draft)",
     "academic": "केवल शैक्षणिक और शोध उपयोग के लिए। यह प्रणाली चिकित्सीय निदान नहीं है और योग्य रेडियोलॉजिस्ट का स्थान नहीं ले सकती।",
     "generated": "समय (UTC)",
     "scan_id": "स्कैन UUID",
@@ -39,6 +40,9 @@ _HI_STRINGS = {
     "recommended": "सुझाई गई",
     "not_flagged": "चिह्नित नहीं",
     "model_version": "मॉडल संस्करण",
+    "manifest_id": "मॉडल मेनिफेस्ट ID",
+    "preprocessing_version": "प्रीप्रोसेसिंग संस्करण",
+    "class_scores": "चार-वर्ग स्कोर (अंशांकित, मसौदा)",
     "processing": "प्रोसेसिंग समय",
     "combined": "संयुक्त निष्कर्ष",
     "outline_uncertain": "2D रूपरेखा अनिश्चित",
@@ -95,6 +99,9 @@ _EN_STRINGS = {
     "recommended": "Recommended",
     "not_flagged": "Not flagged",
     "model_version": "Model version",
+    "manifest_id": "Model manifest ID",
+    "preprocessing_version": "Preprocessing version",
+    "class_scores": "Four-class scores (calibrated)",
     "processing": "Processing time",
     "combined": "Combined finding",
     "outline_uncertain": "2D outline uncertain",
@@ -201,6 +208,10 @@ def build_report(
         (text["model_version"], analysis.model_version),
         (text["processing"], f"{analysis.processing_time_ms} ms"),
     ]
+    if analysis.model_version == MODEL_VERSION:
+        manifest_id, preprocessing_version = pinned_identifiers()
+        rows.insert(-1, (text["manifest_id"], manifest_id))
+        rows.insert(-1, (text["preprocessing_version"], preprocessing_version))
     if analysis.finding:
         finding = analysis.finding
         combined = text["class_names"].get(finding.final_label, finding.final_label.capitalize())
@@ -211,6 +222,7 @@ def build_report(
             (text["outline_pixels"], finding.tumor_area_px),
             (text["outline_image_pct"], finding.tumor_pct_of_image),
             (text["outline_brain_pct"], finding.tumor_pct_of_brain),
+            (text["class_scores"], "; ".join(f"{text['class_names'].get(k, k)} {v:.4f}" for k, v in finding.class_scores.items()) if finding.class_scores else None),
         ] + rows
 
     pdf.set_x(pdf.l_margin)

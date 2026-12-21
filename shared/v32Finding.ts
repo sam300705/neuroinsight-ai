@@ -21,6 +21,7 @@ export const v32FindingSummarySchema = z.object({
   // Added with the fusion rule IDs (blueprint 4.5). Optional so records saved before this change still parse.
   rule_version: z.string().min(1).max(20).optional(),
   triggered_rules: z.array(z.string().min(1).max(50)).max(8).optional(),
+  class_scores: z.record(z.enum(["glioma", "meningioma", "no_tumor", "pituitary"]), z.number().min(0).max(1)).nullable().optional(),
 });
 
 export const v32FindingSchema = v32FindingSummarySchema.extend({

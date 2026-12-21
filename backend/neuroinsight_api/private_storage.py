@@ -14,6 +14,7 @@ import hashlib
 import os
 import re
 import secrets
+import stat
 import tempfile
 import time
 from dataclasses import dataclass
@@ -65,9 +66,9 @@ class StoredObject:
 
 
 def ensure_root_outside_repository(root: Path) -> Path:
-    resolved = root.expanduser().resolve()
-    if not resolved.is_absolute():
+    if not root.expanduser().is_absolute():
         raise StorageError("Private storage root must be an absolute path.")
+    resolved = root.expanduser().resolve()
     repo = REPO_ROOT.resolve()
     if resolved == repo or repo in resolved.parents or resolved in repo.parents or resolved == repo.parent:
         raise StorageError("Private storage root must be outside the repository checkout.")
@@ -145,21 +146,42 @@ class LocalPrivateStore:
 
     def purge_expired(self, max_age_seconds: int, now: float | None = None) -> int:
         """Delete objects older than max_age_seconds. Returns the number removed."""
-        if max_age_seconds <= 0:
-            raise StorageError("Retention must be a positive number of seconds.")
-        current = time.time() if now is None else now
-        removed = 0
-        for namespace in ALLOWED_NAMESPACES:
-            folder = self.root / namespace
-            if not folder.is_dir():
+        return purge_directory(self.root, max_age_seconds, now)
+
+
+def purge_directory(root: Path, max_age_seconds: int, now: float | None = None) -> int:
+    """Sweep only files created by this store, without creating or chmodding a mount."""
+    if max_age_seconds <= 0:
+        raise StorageError("Retention must be a positive number of seconds.")
+    root = ensure_root_outside_repository(root)
+    if not root.is_dir():
+        raise StorageError("Private storage directory is unavailable.")
+    cutoff = (time.time() if now is None else now) - max_age_seconds
+    removed = failures = 0
+    for namespace in ALLOWED_NAMESPACES:
+        folder = root / namespace
+        try:
+            if folder.is_symlink() or folder.is_junction() or not folder.is_dir():
                 continue
             for entry in folder.iterdir():
-                if not entry.is_file() or entry.name.startswith(".tmp-"):
+                if not (_KEY_PATTERN.fullmatch(entry.name)
+                        or re.fullmatch(r"\.tmp-[a-z0-9_]{8}\.part", entry.name)):
                     continue
-                if current - entry.stat().st_mtime >= max_age_seconds:
-                    entry.unlink()
-                    removed += 1
-        return removed
+                try:
+                    info = entry.lstat()
+                    if stat.S_ISREG(info.st_mode) and info.st_mtime <= cutoff:
+                        entry.unlink()
+                        removed += 1
+                except FileNotFoundError:
+                    # A writer completed its rename or another worker swept it.
+                    continue
+                except OSError:
+                    failures += 1
+        except OSError:
+            failures += 1
+    if failures:
+        raise StorageError("Private storage cleanup incomplete.")
+    return removed
 
 
 def _restrict_permissions(path: Path, *, directory: bool) -> None:

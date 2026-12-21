@@ -124,6 +124,39 @@ Fresh clone of `feature/backend-v32-integration` at `8b1be8c`, Node 22, pnpm 10.
 
 pnpm ignored the build scripts of `@tailwindcss/oxide` and `esbuild` during install; the build still succeeded. The test count differs from the `e60272a` baseline above because the branch has added tests since then.
 
+## v3.2 follow-up verification (21 December 2026)
+
+Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security map, Hindi review sheet). Non-clinical. Results below are from the sandbox run unless marked otherwise.
+
+| Check | Result |
+|---|---|
+| Backend `pytest -q` (sandbox, after the rate-limit test) | **296 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`, plus 3 in `test_review_config.py`, plus 1 in `test_rate_limit_demo.py`) |
+| Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
+| ML tests `pytest -q ../ml/tests` | **8 passed** |
+| Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |
+| Node `pnpm test` | **299 passed** (55 files) |
+| Golden parity, 00004 / 00229 / 00394 | **3/3 PASS** (see the v3.2 golden parity section above) |
+| Folder-label check, 10 images | **5/10 correct**. Mapping check on known hard cases, not an accuracy result |
+| Model manifest ID and preprocessing version in the PDF (blueprint 4.8) | Added and tested (3 tests in `test_pdf_traceability.py`). Both are derived from the pinned `source_sha256` in `v32_artifacts.json`: manifest ID `neuroinsight-ai-v3.2/<12 hex>`, preprocessing `handoff-pipeline/<12 hex>`. The handoff pipeline has no version field of its own, so ML owner should confirm these identifiers. Not added to the JSON response (Node parse is strict) |
+| Versioned review thresholds and per-run log (blueprint 4.5) | Added and tested (3 tests in `test_review_config.py`). `review_config.py` holds `REVIEW_CONFIG_VERSION = review-cfg-r1-v3.2`. Low-confidence 0.90 (pipeline `low_conf_thr` default) and mask uncertainty 0.2564219832420349 (`uncertainty.txt` `unc_flag_thr`, digest-pinned in `v32_artifacts.json`) are shared with `fusion_rules.py`. Each completed analysis logs one JSON line with request ID, model version, status, rule version and config version. The runtime flags come from the pinned pipeline; `fuse()` is a test reference kept in sync by the tests. Not checked: the integration notebook also contains `unc_flag_thr`; its value has not been compared |
+| Rule IDs in the finding (`rule_version`, `triggered_rules`) | Added and tested. Flags unchanged. See `test_triggered_rules.py` |
+| Four calibrated class scores in the finding and PDF (`class_scores`, blueprint 4.8) | Added and tested (6 tests in `test_class_scores.py`). Order glioma, meningioma, no_tumor, pituitary; 4 decimals; `null` when the pipeline gives no 4 values. Shown in the EN and HI PDF finding rows. Before this change `class_probs` never reached the API or the PDF |
+
+Documents added in this round:
+
+- `docs/DECISIONS.md` D19: status names stay `complete`, `low_confidence`, `unavailable`. Blueprint's `partial_result` and `analysis_failed` are not added.
+- `docs/DECISIONS.md` D20: `BACKEND_AUDIT.md` and `MODEL_HANDOFF.md` are not written. `V32_HANDOFF.md`, `BRISC_AUDIT.md`, `API_CONTRACT.md` Part D and `v32_artifacts.json` cover their purpose.
+- `docs/SECURITY_TEST_MAP.md`: each blueprint section 11 security item mapped to its test. Unauthorized asset access is covered by absence (no asset routes, checked by a test).
+- `docs/DEMO_CHECKLIST.md`: 8 image cases and 10 infrastructure and safety cases. The cases have not all been run yet; open items A (no_tumor report without mask), B (live chatbot needs a provider key) and C (Hindi report is a Draft) are listed there.
+- `docs/HI_REVIEW_SHEET.md`: 50 PDF report labels and 11 chatbot sections, English next to Hindi draft, for a fluent reviewer. Not yet reviewed.
+
+Not verified in this pass:
+
+- Docker build and `/health` smoke. Not run locally. CI is the check.
+- Hindi report and chatbot wording. No reviewer yet. The Hindi PDF keeps its Draft label.
+- Labelled images beyond 10 (target 20). Pending.
+- Demo checklist cases 9 to 18 and open items A, B and C. Not run yet.
+
 ## Release boundary
 
 Passing automated tests is not equivalent to production approval or clinical validation. Managed database migration execution, real authentication/signing secrets, physical storage deletion, distributed shared-state behavior, observability, merge/publication/promotion, and any clinical/external validation remain separately controlled gates in `MANUAL_GATES.md`.

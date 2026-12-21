@@ -87,7 +87,12 @@ export const scansRouter = router({
   saveResult: protectedProcedure.input(scanResultSchema).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Scan history database is unavailable.");
-    const values = { scanId: input.scanId, userId: ctx.user.id, mode: input.mode, status: input.status, modelVersion: input.modelVersion, processingTimeMs: input.processingTimeMs, predictedClass: input.predictedClass, confidenceScore: input.confidenceScore?.toFixed(5), calibrated: input.calibrated ? 1 : 0, uncertaintyReason: input.uncertaintyReason, manualReviewRecommended: input.manualReviewRecommended ? 1 : 0, measurementJson: JSON.stringify(input.measurement), warningsJson: JSON.stringify(input.warnings) };
+    const finding = input.measurement.finding;
+    const values = {
+      ruleVersion: finding?.rule_version ?? null,
+      triggeredRules: finding?.triggered_rules ?? null,
+      classScores: finding?.class_scores ?? null,
+      scanId: input.scanId, userId: ctx.user.id, mode: input.mode, status: input.status, modelVersion: input.modelVersion, processingTimeMs: input.processingTimeMs, predictedClass: input.predictedClass, confidenceScore: input.confidenceScore?.toFixed(5), calibrated: input.calibrated ? 1 : 0, uncertaintyReason: input.uncertaintyReason, manualReviewRecommended: input.manualReviewRecommended ? 1 : 0, measurementJson: JSON.stringify(input.measurement), warningsJson: JSON.stringify(input.warnings) };
     const [ownedRecord] = await db.select({ id: scanRecords.id }).from(scanRecords).where(and(eq(scanRecords.userId, ctx.user.id), eq(scanRecords.scanId, input.scanId))).limit(1);
     if (ownedRecord) {
       await db.update(scanRecords).set(values).where(eq(scanRecords.id, ownedRecord.id));

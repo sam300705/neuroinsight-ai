@@ -10,6 +10,38 @@ afterEach(() => {
 });
 
 describe("validateWithInferenceService", () => {
+  it.each([null, { glioma: 0.1, meningioma: 0.8, no_tumor: 0.05, pituitary: 0.05 }])(
+    "accepts nullable calibrated scores in a strict finding", async class_scores => {
+      vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+      const finding = {
+        schema_version: "neuroinsight-finding/v1", class: "meningioma", confidence: 0.8,
+        final_label: "meningioma", tumor_detected: true, needs_review: true, review_reasons: [],
+        mask_uncertain: true, mask_notes: [], image: { width: 128, height: 128 }, bbox: null,
+        tumor_area_px: null, tumor_pct_of_image: null, tumor_pct_of_brain: null,
+        mask_png_base64: null, overlay_png_base64: null, class_scores,
+      };
+      const send = vi.fn().mockResolvedValue(Response.json({ ...realResponse, finding }));
+      expect(await validateWithInferenceService(file, "classification", "scores", send))
+        .toMatchObject({ ok: true, response: { finding } });
+    },
+  );
+
+  it("shows Retry-After without resubmitting the upload", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const send = vi.fn().mockResolvedValue(new Response(null, { status: 429, headers: { "Retry-After": "23" } }));
+    expect(await validateWithInferenceService(file, "classification", "limited", send))
+      .toMatchObject({ ok: false, message: expect.stringContaining("retry in 23 seconds") });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests a new analysis after receipt replay", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const send = vi.fn().mockResolvedValue(Response.json({ detail: "This report receipt has already been used; generate a fresh analysis result." }, { status: 409 }));
+    expect(await generateResearchReport(realResponse, send))
+      .toMatchObject({ ok: false, message: expect.stringContaining("new analysis") });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the authoritative FastAPI validation error for a corrupted upload", async () => {
     vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example/");
     const fetchMock = vi.fn().mockResolvedValue(

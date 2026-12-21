@@ -14,9 +14,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .review_config import LOW_CONFIDENCE_THRESHOLD, MASK_UNCERTAINTY_THRESHOLD
+
 RULES_VERSION = "r1"
-LOW_CONFIDENCE_THRESHOLD = 0.90  # provisional; from the ensemble OOF reliability table
-MASK_UNCERTAINTY_THRESHOLD = 0.2564219832420349  # 90th percentile of u on 1,000 test slices (descriptive)
 
 ClassName = Literal["glioma", "meningioma", "no_tumor", "pituitary"]
 TUMOR_CLASSES = frozenset({"glioma", "meningioma", "pituitary"})
@@ -147,3 +147,19 @@ def triggered_rules_from_pipeline(review_reasons: list[str], mask_uncertain: boo
     if mask_uncertain and RULE_MASK_UNCERTAIN not in rules:
         rules.append(RULE_MASK_UNCERTAIN)
     return rules
+
+
+# Four-class order used by the handoff pipeline. It matches the ML owner's locked label order
+# (glioma 0, meningioma 1, no_tumor 2, pituitary 3).
+CLASS_ORDER: tuple[str, ...] = ("glioma", "meningioma", "no_tumor", "pituitary")
+CLASS_SCORE_DECIMALS = 4
+
+
+def class_scores_from_probs(probs: list[float] | None) -> dict[str, float] | None:
+    """Name the pipeline's calibrated class probabilities in the locked order.
+
+    Returns None unless the pipeline gave exactly four values, so a partial set is never shown.
+    """
+    if probs is None or len(probs) != len(CLASS_ORDER):
+        return None
+    return {name: round(float(p), CLASS_SCORE_DECIMALS) for name, p in zip(CLASS_ORDER, probs)}

@@ -5,10 +5,24 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
 
 MODEL_VERSION = "neuroinsight-ai-v3.2"
+
+
+@lru_cache(maxsize=1)
+def pinned_identifiers() -> tuple[str, str]:
+    """Return (manifest_id, preprocessing_version) for the pinned v3.2 handoff.
+
+    The handoff pipeline has no version field of its own, so both identifiers
+    are derived from the pinned source digest in v32_artifacts.json. Change the
+    pinned digest and both change with it.
+    """
+    manifest = json.loads(Path(__file__).with_name("v32_artifacts.json").read_text())
+    short = manifest["source_sha256"][:12]
+    return f"{manifest['model_version']}/{short}", f"handoff-pipeline/{short}"
 
 
 def file_digest(path: Path) -> str:

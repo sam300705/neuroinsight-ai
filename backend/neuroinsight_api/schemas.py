@@ -54,6 +54,7 @@ class V32Finding(BaseModel):
     overlay_png_base64: str | None = Field(default=None, max_length=20_000_000)
     rule_version: str = Field(default=RULES_VERSION, max_length=20)
     triggered_rules: list[str] = Field(default_factory=list, max_length=8)
+    class_scores: dict[Literal["glioma", "meningioma", "no_tumor", "pituitary"], float] | None = None
 
 
 class AnalysisResponse(BaseModel):
