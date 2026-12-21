@@ -34,3 +34,7 @@ Never commit the key or share it in chat. If the key or model is missing, the as
 
 - The v3.2 inference worker communicates over a Unix domain socket, so real model inference runs on Linux or WSL only. On Windows the API starts, but inference endpoints return `503` (worker unavailable). This is expected.
 - Local tests: `python -m pytest -q` from `backend/` (Python 3.12, see `requirements-test.lock`).
+
+## Temporary file retention
+
+Set `NEUROINSIGHT_PRIVATE` only for a dedicated, existing private mount. FastAPI sweeps expired files at startup and every five minutes. See [deployment and cleanup](../docs/STORAGE_ABSTRACTION.md) for the 24-hour policy, maintenance command and scheduling during downtime.

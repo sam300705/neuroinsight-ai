@@ -32,7 +32,7 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 ## Storage, history and privacy
 
 19. **No persistent run history yet.** Results are returned and not stored by the Python backend. History decision is open (D11).
-20. **Private storage defaults are not final.** Retention, upload size and root path are still to be confirmed (D10).
+20. **Local retention depends on a running scheduler.** Temporary objects expire after 24 hours. Verify the mount and cleanup logs on each deployment (D10).
 21. **Reports are generated from the signed receipt,** not from a stored snapshot. Replay protection depends on the shared control store being configured.
 22. **No compliance claims.** Nothing here is certified for HIPAA, GDPR, DPDP or medical-device regulation.
 

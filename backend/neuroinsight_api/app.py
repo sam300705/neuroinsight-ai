@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .errors import error_body
+from .retention import scheduled_cleanup
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
@@ -117,7 +118,8 @@ async def lifespan(_: FastAPI):
     path = os.getenv("NEUROINSIGHT_V32_SOCKET")
     app.state.classifier = WorkerClient(Path(path)) if path else None
     try:
-        yield
+        async with scheduled_cleanup():
+            yield
     finally:
         app.state.classifier = None
 
