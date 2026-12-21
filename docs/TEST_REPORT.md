@@ -130,14 +130,15 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 
 | Check | Result |
 |---|---|
-| Backend `pytest -q` (sandbox, current branch) | **283 passed** (277 before the security-route check, plus 6 new tests in `test_asset_routes_not_served.py`) |
-| Backend `pytest -q` (WSL, branch `61d7df5`) | **277 passed** |
+| Backend `pytest -q` (sandbox, `5af2cb3`) | **289 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`) |
+| Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
 | ML tests `pytest -q ../ml/tests` | **8 passed** |
-| Node `pnpm check` (on `61d7df5` plus the status-decision docs) | passed |
+| Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |
 | Node `pnpm test` | **299 passed** (55 files) |
 | Golden parity, 00004 / 00229 / 00394 | **3/3 PASS** (see the v3.2 golden parity section above) |
 | Folder-label check, 10 images | **5/10 correct**. Mapping check on known hard cases, not an accuracy result |
 | Rule IDs in the finding (`rule_version`, `triggered_rules`) | Added and tested. Flags unchanged. See `test_triggered_rules.py` |
+| Four calibrated class scores in the finding and PDF (`class_scores`, blueprint 4.8) | Added and tested (6 tests in `test_class_scores.py`). Order glioma, meningioma, no_tumor, pituitary; 4 decimals; `null` when the pipeline gives no 4 values. Shown in the EN and HI PDF finding rows. Before this change `class_probs` never reached the API or the PDF |
 
 Documents added in this round:
 
