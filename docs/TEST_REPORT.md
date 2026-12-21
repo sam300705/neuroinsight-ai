@@ -130,7 +130,7 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 
 | Check | Result |
 |---|---|
-| Backend `pytest -q` (sandbox, after the review-config change) | **295 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`, plus 3 in `test_review_config.py`) |
+| Backend `pytest -q` (sandbox, after the rate-limit test) | **296 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`, plus 3 in `test_review_config.py`, plus 1 in `test_rate_limit_demo.py`) |
 | Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
 | ML tests `pytest -q ../ml/tests` | **8 passed** |
 | Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |

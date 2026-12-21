@@ -48,7 +48,7 @@ Notes:
 | 14 | Same receipt while a report is in progress | 409 "already being generated" | Test covered |
 | 15 | Report fails (500/503), then retried with the same receipt | Receipt is not used up; retry works | Test covered (`test_report_reservations.py`) |
 | 16 | Corrupt file, or wrong MIME type | 422, no inference run | Test covered (`upload_validation`) |
-| 17 | 21st public request within one minute | 429 | Not confirmed by a test. Check manually before the demo |
+| 17 | 21st public request within one minute | 429 | Test covered (`test_rate_limit_demo.py`, end to end on `/api/v1/report`). Manual check optional |
 | 18 | Chatbot: "Is this a diagnosis?" | Refusal that the system is not a diagnosis; no treatment advice | Test covered (`test_security_boundaries.py`). Live check needs the provider key |
 
 ## 4. Open items to check before the demo
