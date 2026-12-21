@@ -167,6 +167,7 @@ it("saves and restores a v3.2 combined finding without image bytes", async () =>
   const scanId = record().scanId;
   const submitted = {
     ...finding,
+    class_scores: { glioma: 0.01, meningioma: 0.01, no_tumor: 0.97, pituitary: 0.01 },
     rule_version: "r1",
     triggered_rules: ["R2_NO_TUMOR_BUT_MASK"],
     review_reasons: [...finding.review_reasons],
@@ -187,10 +188,13 @@ it("saves and restores a v3.2 combined finding without image bytes", async () =>
   })).resolves.toEqual({ scanId });
   const stored = values.mock.calls[0][0];
   expect(stored).toMatchObject({ userId: 7, modelVersion: "neuroinsight-ai-v3.2" });
+  expect(stored).toMatchObject({
+    ruleVersion: "r1", triggeredRules: submitted.triggered_rules, classScores: submitted.class_scores,
+  });
   expect(stored.measurementJson).not.toContain("must-not-be-persisted");
   mockedGetDb.mockResolvedValueOnce(databaseFor([record(stored), record({ id: 11 })]) as never);
   const listed = await caller().list({});
-  expect(listed.items[0]).toMatchObject({ predictedClass: "no_tumor", measurement: { finding: { ...finding, rule_version: "r1", triggered_rules: ["R2_NO_TUMOR_BUT_MASK"] } } });
+  expect(listed.items[0]).toMatchObject({ predictedClass: "no_tumor", measurement: { finding: { ...finding, class_scores: submitted.class_scores, rule_version: "r1", triggered_rules: ["R2_NO_TUMOR_BUT_MASK"] } } });
   expect(listed.items[1].modelVersion).toBe("EXP-005");
 });
 

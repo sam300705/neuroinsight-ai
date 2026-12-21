@@ -1,4 +1,4 @@
-import { decimal, index, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { decimal, json, index, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 /** Core user table backing the preconfigured OAuth flow. */
 export const users = mysqlTable("users", {
@@ -32,6 +32,9 @@ export const scanRecords = mysqlTable("scan_records", {
   calibrated: int("calibrated").notNull().default(0),
   uncertaintyReason: text("uncertaintyReason"),
   manualReviewRecommended: int("manualReviewRecommended").notNull().default(1),
+  ruleVersion: varchar("rule_version", { length: 20 }),
+  triggeredRules: json("triggered_rules").$type<string[]>(),
+  classScores: json("class_scores").$type<Record<"glioma" | "meningioma" | "no_tumor" | "pituitary", number>>(),
   measurementJson: text("measurementJson").notNull(),
   warningsJson: text("warningsJson").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

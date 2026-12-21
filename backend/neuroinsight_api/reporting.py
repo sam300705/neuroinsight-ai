@@ -23,7 +23,7 @@ class ReportLocaleUnavailableError(RuntimeError):
 
 
 _HI_STRINGS = {
-    "title": "NeuroInsight AI शोध रिपोर्ट",
+    "title": "NeuroInsight AI शोध रिपोर्ट (मसौदा / Draft)",
     "academic": "केवल शैक्षणिक और शोध उपयोग के लिए। यह प्रणाली चिकित्सीय निदान नहीं है और योग्य रेडियोलॉजिस्ट का स्थान नहीं ले सकती।",
     "generated": "समय (UTC)",
     "scan_id": "स्कैन UUID",

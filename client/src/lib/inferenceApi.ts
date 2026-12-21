@@ -106,6 +106,14 @@ export type ResearchExplanationResult =
   | { ok: true; answer: string; source: "offline_faq" | "openai" | "gemini" | "groq"; category: string; medical_advice_refused: boolean; manual_review_reminder: boolean; disclaimer_required: boolean }
   | { ok: false; message: string };
 
+function rateLimitError(response: Response, locale = "en") {
+  const seconds = Number(response.headers.get("Retry-After"));
+  const delay = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60;
+  return { ok: false as const, message: locale === "hi"
+    ? `बहुत अधिक अनुरोध। ${delay} सेकंड बाद फिर कोशिश करें।`
+    : `Too many requests. Please retry in ${delay} seconds.` };
+}
+
 function safeMessage(value: unknown, fallback: string) {
   if (typeof value === "string" && value.trim()) return value;
   // Blueprint error body: { error: { message } }. Legacy { detail } is still accepted during migration.
@@ -174,6 +182,7 @@ export async function validateWithInferenceService(
       body: form,
     }, timeoutMs);
     const payload: unknown = await response.json().catch(() => null);
+    if (response.status === 429) return rateLimitError(response);
     if (!response.ok) {
       return {
         ok: false,
@@ -224,6 +233,7 @@ export async function generateResearchReport(
       // The server releases the receipt after a failed build. Retry just the PDF once.
       response = await fetchWithTimeout(fetchImpl, endpoint, options, timeoutMs);
     }
+    if (response.status === 429) return rateLimitError(response, locale);
     if (response.status === 409) {
       const error = await response.json().catch(() => null);
       const expired = String(error?.detail).includes("generate a fresh analysis");
@@ -266,6 +276,7 @@ export async function askResearchExplanation(
       body: JSON.stringify(request),
     }, timeoutMs);
     const payload: unknown = await response.json().catch(() => null);
+    if (response.status === 429) return rateLimitError(response);
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, message: safeMessage(payload, "The research explanation service is unavailable.") };
     }

@@ -130,13 +130,6 @@ app = FastAPI(
 )
 
 allowed_origins = _configured_allowed_origins()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=False,
-    allow_methods=["POST", "GET", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Request-ID"],
-)
 
 
 @app.middleware("http")
@@ -253,6 +246,17 @@ async def operational_response_middleware(request: Request, call_next):
         "request_id": getattr(request.state, "request_id", response.headers.get("x-request-id", "unknown")),
     }, separators=(",", ":"), sort_keys=True))
     return response
+
+
+# Wrap early rate-limit and error responses so browsers can read them.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    expose_headers=["Retry-After"],
+    allow_credentials=False,
+    allow_methods=["POST", "GET", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Request-ID"],
+)
 
 
 @app.exception_handler(UploadValidationError)
