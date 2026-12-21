@@ -35,7 +35,7 @@ from .reporting import ReportLocaleUnavailableError, build_report
 from .upload_validation import UploadValidationError, validate_upload
 from .v32_worker import MODEL_VERSION, WorkerClient, WorkerUnavailable
 from .visual_mapping import fit_png_to_size
-from .fusion_rules import RULES_VERSION, triggered_rules_from_pipeline
+from .fusion_rules import RULES_VERSION, class_scores_from_probs, triggered_rules_from_pipeline
 
 
 logger = logging.getLogger(__name__)
@@ -365,6 +365,7 @@ async def _classification_result(
         "tumor_pct_of_brain": prediction["tumor_pct_of_brain"] if has_mask else None,
         "rule_version": RULES_VERSION,
         "triggered_rules": triggered_rules_from_pipeline(prediction["review_reasons"], prediction["mask_uncertain"]),
+        "class_scores": class_scores_from_probs(prediction.get("class_probs")),
     })
     low_confidence = any(reason.startswith("low classifier confidence:") for reason in finding.review_reasons)
     analysis = AnalysisResponse(

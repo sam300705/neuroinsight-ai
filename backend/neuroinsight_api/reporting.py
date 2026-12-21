@@ -39,6 +39,7 @@ _HI_STRINGS = {
     "recommended": "सुझाई गई",
     "not_flagged": "चिह्नित नहीं",
     "model_version": "मॉडल संस्करण",
+    "class_scores": "चार-वर्ग स्कोर (अंशांकित, मसौदा)",
     "processing": "प्रोसेसिंग समय",
     "combined": "संयुक्त निष्कर्ष",
     "outline_uncertain": "2D रूपरेखा अनिश्चित",
@@ -95,6 +96,7 @@ _EN_STRINGS = {
     "recommended": "Recommended",
     "not_flagged": "Not flagged",
     "model_version": "Model version",
+    "class_scores": "Four-class scores (calibrated)",
     "processing": "Processing time",
     "combined": "Combined finding",
     "outline_uncertain": "2D outline uncertain",
@@ -211,6 +213,7 @@ def build_report(
             (text["outline_pixels"], finding.tumor_area_px),
             (text["outline_image_pct"], finding.tumor_pct_of_image),
             (text["outline_brain_pct"], finding.tumor_pct_of_brain),
+            (text["class_scores"], "; ".join(f"{text['class_names'].get(k, k)} {v:.4f}" for k, v in finding.class_scores.items()) if finding.class_scores else None),
         ] + rows
 
     pdf.set_x(pdf.l_margin)
