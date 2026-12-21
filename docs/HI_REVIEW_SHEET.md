@@ -25,6 +25,9 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `recommended` | Recommended | सुझाई गई |  |  |
 | `not_flagged` | Not flagged | चिह्नित नहीं |  |  |
 | `model_version` | Model version | मॉडल संस्करण |  |  |
+| `manifest_id` | Model manifest ID | मॉडल मेनिफेस्ट ID |  |  |
+| `preprocessing_version` | Preprocessing version | प्रीप्रोसेसिंग संस्करण |  |  |
+| `class_scores` | Four-class scores (calibrated) | चार-वर्ग स्कोर (अंशांकित, मसौदा) |  |  |
 | `processing` | Processing time | प्रोसेसिंग समय |  |  |
 | `combined` | Combined finding | संयुक्त निष्कर्ष |  |  |
 | `outline_uncertain` | 2D outline uncertain | 2D रूपरेखा अनिश्चित |  |  |

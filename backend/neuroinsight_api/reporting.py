@@ -11,6 +11,7 @@ from fpdf.enums import XPos, YPos
 
 from .constants import ACADEMIC_DISCLAIMER, GLIOMA_SCOPE_DISCLAIMER, GRAD_CAM_DISCLAIMER
 from .schemas import AnalysisResponse
+from .v32_runtime import MODEL_VERSION, pinned_identifiers
 
 ReportLocale = Literal["en", "hi"]
 HINDI_FONT_FAMILY = "NotoHi"
@@ -39,6 +40,8 @@ _HI_STRINGS = {
     "recommended": "सुझाई गई",
     "not_flagged": "चिह्नित नहीं",
     "model_version": "मॉडल संस्करण",
+    "manifest_id": "मॉडल मेनिफेस्ट ID",
+    "preprocessing_version": "प्रीप्रोसेसिंग संस्करण",
     "class_scores": "चार-वर्ग स्कोर (अंशांकित, मसौदा)",
     "processing": "प्रोसेसिंग समय",
     "combined": "संयुक्त निष्कर्ष",
@@ -96,6 +99,8 @@ _EN_STRINGS = {
     "recommended": "Recommended",
     "not_flagged": "Not flagged",
     "model_version": "Model version",
+    "manifest_id": "Model manifest ID",
+    "preprocessing_version": "Preprocessing version",
     "class_scores": "Four-class scores (calibrated)",
     "processing": "Processing time",
     "combined": "Combined finding",
@@ -203,6 +208,10 @@ def build_report(
         (text["model_version"], analysis.model_version),
         (text["processing"], f"{analysis.processing_time_ms} ms"),
     ]
+    if analysis.model_version == MODEL_VERSION:
+        manifest_id, preprocessing_version = pinned_identifiers()
+        rows.insert(-1, (text["manifest_id"], manifest_id))
+        rows.insert(-1, (text["preprocessing_version"], preprocessing_version))
     if analysis.finding:
         finding = analysis.finding
         combined = text["class_names"].get(finding.final_label, finding.final_label.capitalize())

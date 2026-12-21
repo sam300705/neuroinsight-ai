@@ -130,13 +130,14 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 
 | Check | Result |
 |---|---|
-| Backend `pytest -q` (sandbox, `5af2cb3`) | **289 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`) |
+| Backend `pytest -q` (sandbox, after the traceability change) | **292 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`) |
 | Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
 | ML tests `pytest -q ../ml/tests` | **8 passed** |
 | Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |
 | Node `pnpm test` | **299 passed** (55 files) |
 | Golden parity, 00004 / 00229 / 00394 | **3/3 PASS** (see the v3.2 golden parity section above) |
 | Folder-label check, 10 images | **5/10 correct**. Mapping check on known hard cases, not an accuracy result |
+| Model manifest ID and preprocessing version in the PDF (blueprint 4.8) | Added and tested (3 tests in `test_pdf_traceability.py`). Both are derived from the pinned `source_sha256` in `v32_artifacts.json`: manifest ID `neuroinsight-ai-v3.2/<12 hex>`, preprocessing `handoff-pipeline/<12 hex>`. The handoff pipeline has no version field of its own, so ML owner should confirm these identifiers. Not added to the JSON response (Node parse is strict) |
 | Rule IDs in the finding (`rule_version`, `triggered_rules`) | Added and tested. Flags unchanged. See `test_triggered_rules.py` |
 | Four calibrated class scores in the finding and PDF (`class_scores`, blueprint 4.8) | Added and tested (6 tests in `test_class_scores.py`). Order glioma, meningioma, no_tumor, pituitary; 4 decimals; `null` when the pipeline gives no 4 values. Shown in the EN and HI PDF finding rows. Before this change `class_probs` never reached the API or the PDF |
 
@@ -146,7 +147,7 @@ Documents added in this round:
 - `docs/DECISIONS.md` D20: `BACKEND_AUDIT.md` and `MODEL_HANDOFF.md` are not written. `V32_HANDOFF.md`, `BRISC_AUDIT.md`, `API_CONTRACT.md` Part D and `v32_artifacts.json` cover their purpose.
 - `docs/SECURITY_TEST_MAP.md`: each blueprint section 11 security item mapped to its test. Unauthorized asset access is covered by absence (no asset routes, checked by a test).
 - `docs/DEMO_CHECKLIST.md`: 8 image cases and 10 infrastructure and safety cases. The cases have not all been run yet; open items A (no_tumor report without mask), B (live chatbot needs a provider key) and C (Hindi report is a Draft) are listed there.
-- `docs/HI_REVIEW_SHEET.md`: 47 PDF report labels and 11 chatbot sections, English next to Hindi draft, for a fluent reviewer. Not yet reviewed.
+- `docs/HI_REVIEW_SHEET.md`: 50 PDF report labels and 11 chatbot sections, English next to Hindi draft, for a fluent reviewer. Not yet reviewed.
 
 Not verified in this pass:
 
