@@ -36,6 +36,7 @@ from .upload_validation import UploadValidationError, validate_upload
 from .v32_worker import MODEL_VERSION, WorkerClient, WorkerUnavailable
 from .visual_mapping import fit_png_to_size
 from .fusion_rules import RULES_VERSION, class_scores_from_probs, triggered_rules_from_pipeline
+from .review_config import analysis_log_line
 
 
 logger = logging.getLogger(__name__)
@@ -396,6 +397,12 @@ async def _classification_result(
             "The predicted outline is an experimental 2D output. Physical measurements and volumetric Mode B are unavailable.",
         ],
     )
+    logger.info(analysis_log_line(
+        request_id=analysis.request_id,
+        model_version=analysis.model_version,
+        status=analysis.status,
+        rule_version=RULES_VERSION,
+    ))
     return analysis.model_copy(update={"analysis_receipt": issue_analysis_receipt(analysis)})
 
 

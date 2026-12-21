@@ -14,9 +14,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .review_config import LOW_CONFIDENCE_THRESHOLD, MASK_UNCERTAINTY_THRESHOLD
+
 RULES_VERSION = "r1"
-LOW_CONFIDENCE_THRESHOLD = 0.90  # provisional; from the ensemble OOF reliability table
-MASK_UNCERTAINTY_THRESHOLD = 0.2564219832420349  # 90th percentile of u on 1,000 test slices (descriptive)
 
 ClassName = Literal["glioma", "meningioma", "no_tumor", "pituitary"]
 TUMOR_CLASSES = frozenset({"glioma", "meningioma", "pituitary"})

@@ -130,7 +130,7 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 
 | Check | Result |
 |---|---|
-| Backend `pytest -q` (sandbox, after the traceability change) | **292 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`) |
+| Backend `pytest -q` (sandbox, after the review-config change) | **295 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`, plus 3 in `test_review_config.py`) |
 | Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
 | ML tests `pytest -q ../ml/tests` | **8 passed** |
 | Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |
@@ -138,6 +138,7 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 | Golden parity, 00004 / 00229 / 00394 | **3/3 PASS** (see the v3.2 golden parity section above) |
 | Folder-label check, 10 images | **5/10 correct**. Mapping check on known hard cases, not an accuracy result |
 | Model manifest ID and preprocessing version in the PDF (blueprint 4.8) | Added and tested (3 tests in `test_pdf_traceability.py`). Both are derived from the pinned `source_sha256` in `v32_artifacts.json`: manifest ID `neuroinsight-ai-v3.2/<12 hex>`, preprocessing `handoff-pipeline/<12 hex>`. The handoff pipeline has no version field of its own, so ML owner should confirm these identifiers. Not added to the JSON response (Node parse is strict) |
+| Versioned review thresholds and per-run log (blueprint 4.5) | Added and tested (3 tests in `test_review_config.py`). `review_config.py` holds `REVIEW_CONFIG_VERSION = review-cfg-r1-v3.2`. Low-confidence 0.90 (pipeline `low_conf_thr` default) and mask uncertainty 0.2564219832420349 (`uncertainty.txt` `unc_flag_thr`, digest-pinned in `v32_artifacts.json`) are shared with `fusion_rules.py`. Each completed analysis logs one JSON line with request ID, model version, status, rule version and config version. The runtime flags come from the pinned pipeline; `fuse()` is a test reference kept in sync by the tests. Not checked: the integration notebook also contains `unc_flag_thr`; its value has not been compared |
 | Rule IDs in the finding (`rule_version`, `triggered_rules`) | Added and tested. Flags unchanged. See `test_triggered_rules.py` |
 | Four calibrated class scores in the finding and PDF (`class_scores`, blueprint 4.8) | Added and tested (6 tests in `test_class_scores.py`). Order glioma, meningioma, no_tumor, pituitary; 4 decimals; `null` when the pipeline gives no 4 values. Shown in the EN and HI PDF finding rows. Before this change `class_probs` never reached the API or the PDF |
 
