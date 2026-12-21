@@ -30,7 +30,7 @@ Upload rules (enforced in `upload_validation.py`): size limit `MAX_UPLOAD_BYTES`
 ### `AnalysisResponse` (current)
 
 Key fields:
-- `request_id`, `scan_id`, `mode`, `status` (`complete` | `low_confidence` | `incompatible` | `partial` | `unavailable`), `model_version`, `processing_time_ms`
+- `request_id`, `scan_id`, `mode`, `status` (`complete` | `low_confidence` | `unavailable`; `incompatible` is listed but not emitted today, see D19), `model_version`, `processing_time_ms`
 - `predicted_class` (`glioma` | `meningioma` | `pituitary` | `no_tumor` | null)
 - `model_confidence_score` (0–1, or null), `calibrated` (bool), `uncertainty_reason`, `manual_review_recommended`
 - `measurement`: `kind` (`unavailable` | `relative_area` | `physical_area` | `physical_volume`), `pixel_count`, `occupancy_percent`, `unit`, `metadata_confirmed`, `limitation`
@@ -112,7 +112,7 @@ Target error body (blueprint section 6):
 }
 ```
 
-Target rule: a missing component is never reported as "no tumor". Use `partial` or `analysis_failed` with explicit component status.
+Target rule: a missing component is never reported as "no tumor". The API returns `unavailable` (HTTP 200) with an explicit component status. `analysis_failed` is not used (D19).
 
 ## Part C — Decisions needed before freeze
 
@@ -125,7 +125,7 @@ Target rule: a missing component is never reported as "no tumor". Use `partial` 
 | C5 | Temperature | T=0.605 (repo label, classifier v3.2) | Do not assume. Map each T to a checkpoint set. T=0.567 also appears in project notes | ML owner | Get the mapping in writing. Lock one value in the manifest |
 | C6 | NIfTI input | Validator accepts NIfTI, no model | JPEG/PNG only until end-to-end tested | Backend | Disable NIfTI in `/analyze` and `/segment` until tested, or document it as unavailable |
 | C7 | Area label | `measurement.kind = relative_area`, unit `percent` | "relative 2D slice area" only | Backend | Confirm all UI and PDF strings use this label |
-| C8 | Status values | `complete`, `low_confidence`, `incompatible`, `partial`, `unavailable` | Needs `analysis_failed` | Backend | Add `analysis_failed` and map component failures to it |
+| C8 | Status values | `complete`, `low_confidence`, `unavailable` emitted; `incompatible` listed but not emitted | Decided 20 Dec (D19): no `analysis_failed` | Backend | Closed. Component failures map to `unavailable` |
 | C9 | Model manifest | `v32_artifacts.json` (`model_version`, `source_sha256`, `files`, `folds`) | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Extend the template (Part D) |
 
 ## Part D — Model manifest template (draft, values unknown are BLOCKED)
