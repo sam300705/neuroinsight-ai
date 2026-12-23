@@ -160,3 +160,10 @@ Not verified in this pass:
 ## Release boundary
 
 Passing automated tests is not equivalent to production approval or clinical validation. Managed database migration execution, real authentication/signing secrets, physical storage deletion, distributed shared-state behavior, observability, merge/publication/promotion, and any clinical/external validation remain separately controlled gates in `MANUAL_GATES.md`.
+
+
+## Post-merge status (23 December 2026)
+
+- PR #26 merged into `main` (`37aa086`). Kumar reports CI, Docker `/health` smoke, clean `pnpm install --frozen-lockfile`, typecheck, tests and build all passed on Kumar's side.
+- Backend on WSL at `0f97591`: `296 passed` (last verified before merge).
+- Labelled-image check on 20 images: planned, not yet run. Image set: 10 local, 6 from the BRISC 2025 test split listed in the integration CSV (00284, 00344, 00371, 00412, 00490, 00983), and 4 more from the ML owner (00613, 00661, 00086, 00825). Per-image predicted class and confidence to be compared with the integration CSV. Expected by ML owner: 15/20 correct.

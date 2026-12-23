@@ -54,3 +54,15 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 30. **Each analysis receipt is single-use once a PDF is delivered, and expires** after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300 s, maximum 900 s). A failed report build releases the receipt for retry; a reservation lasts 60 s. The local guard is process-only; set `REQUIRE_DISTRIBUTED_CONTROLS=true` with Upstash for shared replay protection. Clients must run a new analysis for each report, including for the second language.
 31. **A report needs the analysis mask.** The report request must send `segmentation_png_base64` from the analysis result. Clients that omit it receive HTTP 422.
 32. **Performance is measured on one CPU-only WSL machine** (8 images, 3 runs). Warm analyze p50 is about 4.6 s and the worker uses about 2 GB RSS. These figures are not a deployment target. GPU and other hosts are not measured.
+
+
+## Post-merge status (23 December 2026)
+
+PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). The following are still open:
+
+- Backend deployment and production database migration (migration 0007) are not run.
+- Private storage configuration (`NEUROINSIGHT_PRIVATE`) and live cleanup verification after 24 hours are not run.
+- Hindi PDF keeps its Draft label until a fluent reviewer approves it. No reviewer has been found yet.
+- Live chatbot check (demo case 18) needs a provider key. Offline FAQ is tested.
+- Labelled-image check on 20 images is not yet run. The ML owner expects 15/20 correct, with the known misses 00004, 00229, 00276, 00280 and 00394. Accuracy on this set is not a clinical result.
+- Demo checklist cases 9, 10 and 11 need a manual run on the WSL worker.
