@@ -166,4 +166,31 @@ Passing automated tests is not equivalent to production approval or clinical val
 
 - PR #26 merged into `main` (`37aa086`). Kumar reports CI, Docker `/health` smoke, clean `pnpm install --frozen-lockfile`, typecheck, tests and build all passed on Kumar's side.
 - Backend on WSL at `0f97591`: `296 passed` (last verified before merge).
-- Labelled-image check on 20 images: planned, not yet run. Image set: 10 local, 6 from the BRISC 2025 test split listed in the integration CSV (00284, 00344, 00371, 00412, 00490, 00983), and 4 more from the ML owner (00613, 00661, 00086, 00825). Per-image predicted class and confidence to be compared with the integration CSV. Expected by ML owner: 15/20 correct.
+- Labelled-image check on 20 images, run 23 December 2026 on WSL (`parity_check.py --labels-root`, worker runtime, `main` at `37aa086`): **15/20 correct**. The five errors are the known hard cases (00004, 00229, 00276, 00280, 00394). Predicted class and confidence match `integration_v3_results.csv` for all 20 images (difference 0.0000 at four decimals). The script's gate (3 or more errors) reports `OVERALL: FAIL` by design; this is a mapping check on a small set, not a clinical accuracy result.
+  Image sources: 10 local images; 6 from the BRISC 2025 test split (00284, 00344, 00371, 00412, 00490, 00983); 4 from the ML owner's list (00613, 00661, 00086, 00825).
+
+### Labelled-image check, 20 images
+
+| Image | True | Predicted | Confidence | Matches CSV |
+|---|---|---|---|---|
+| 00001 | glioma | glioma | 0.9981 | yes |
+| 00004 | glioma | pituitary | 0.7186 | yes (known miss) |
+| 00007 | glioma | glioma | 0.9973 | yes |
+| 00086 | glioma | glioma | 0.9981 | yes |
+| 00229 | glioma | meningioma | 0.9977 | yes (known miss) |
+| 00257 | meningioma | meningioma | 0.9936 | yes |
+| 00276 | meningioma | no_tumor | 0.9486 | yes (known miss) |
+| 00280 | meningioma | no_tumor | 0.5647 | yes (known miss) |
+| 00284 | meningioma | meningioma | 0.9932 | yes |
+| 00344 | meningioma | meningioma | 0.9976 | yes |
+| 00371 | meningioma | meningioma | 0.9975 | yes |
+| 00394 | meningioma | glioma | 0.9961 | yes (known miss) |
+| 00412 | meningioma | meningioma | 0.8947 | yes |
+| 00490 | meningioma | meningioma | 0.9501 | yes |
+| 00561 | no_tumor | no_tumor | 0.9962 | yes |
+| 00613 | no_tumor | no_tumor | 0.9980 | yes |
+| 00661 | no_tumor | no_tumor | 0.9979 | yes |
+| 00701 | pituitary | pituitary | 0.9980 | yes |
+| 00825 | pituitary | pituitary | 0.9983 | yes |
+| 00983 | pituitary | pituitary | 0.9983 | yes |
+

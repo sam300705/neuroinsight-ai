@@ -64,5 +64,5 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 - Private storage configuration (`NEUROINSIGHT_PRIVATE`) and live cleanup verification after 24 hours are not run.
 - Hindi PDF keeps its Draft label until a fluent reviewer approves it. No reviewer has been found yet.
 - Live chatbot check (demo case 18) needs a provider key. Offline FAQ is tested.
-- Labelled-image check on 20 images is not yet run. The ML owner expects 15/20 correct, with the known misses 00004, 00229, 00276, 00280 and 00394. Accuracy on this set is not a clinical result.
+- Labelled-image check on 20 images (23 Dec): 15/20 correct, with the five known misses 00004, 00229, 00276, 00280 and 00394. Predicted class and confidence match the integration CSV on all 20. This is a small mapping check, not a clinical accuracy result.
 - Demo checklist cases 9, 10 and 11 need a manual run on the WSL worker.
