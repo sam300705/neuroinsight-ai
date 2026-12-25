@@ -8,6 +8,7 @@ from neuroinsight_api.research_assistant import (
     OpenAIResearchProvider,
     answer_research_question,
     configured_provider,
+    GROQ_MAX_COMPLETION_TOKENS,
     extract_groq_response_text,
 )
 from neuroinsight_api.schemas import ChatRequest
@@ -70,6 +71,9 @@ def test_groq_adapter_uses_bearer_key_json_mode_and_no_scan_identifiers():
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert captured["payload"]["model"] == "openai/gpt-oss-120b"
     assert captured["payload"]["response_format"] == {"type": "json_object"}
+    # Reasoning tokens and a Hindi JSON answer need more room than 400 tokens.
+    assert captured["payload"]["max_completion_tokens"] == GROQ_MAX_COMPLETION_TOKENS
+    assert GROQ_MAX_COMPLETION_TOKENS >= 1000
     prompt = captured["payload"]["messages"][0]["content"]
     assert "Required JSON schema" in prompt
     assert '"scan_id"' not in prompt and '"email"' not in prompt and '"storage_key"' not in prompt
