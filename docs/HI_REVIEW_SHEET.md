@@ -47,7 +47,7 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `warnings` | Warnings and technical limitations | चेतावनियाँ और तकनीकी सीमाएँ |  |  |
 | `warnings_note` |  | (सिस्टम की चेतावनियाँ अंग्रेज़ी में दी गई हैं) |  |  |
 | `gradcam` | Grad-CAM = qualitative classifier visualization | Grad-CAM = क्लासिफ़ायर का गुणात्मक दृश्य |  |  |
-| `legend_overlay` | Red overlay = model-predicted segmentation region in this slice (2D; not a physical size). | लाल ओवरले = इस स्लाइस में मॉडल द्वारा अनुमानित सेगमेंटेशन क्षेत्र (2D; भौतिक आकार नहीं)। |  |  |
+| `legend_overlay` | White region = model-predicted segmentation region in this slice (2D binary mask on black; not a physical size). | सफ़ेद क्षेत्र = इस स्लाइस में मॉडल द्वारा अनुमानित सेगमेंटेशन क्षेत्र (2D बाइनरी मास्क, काली पृष्ठभूमि पर; भौतिक आकार नहीं)। |  |  |
 | `gradcam_text` | Grad-CAM shows regions that influenced the classifier. It is a coarse classifier-attribution map, not an exact tumor boundary and not proof of medically correct reasoning. | Grad-CAM दिखाता है कि क्लासिफ़ायर के निर्णय में कौन से क्षेत्र प्रभावी थे। यह एक मोटा क्लासिफ़ायर-विशेषता मानचित्र है, सटीक ट्यूमर सीमा नहीं और न ही चिकित्सकीय रूप से सही तर्क का प्रमाण। |  |  |
 | `outline` | Predicted 2D binary outline | अनुमानित 2D बाइनरी रूपरेखा |  |  |
 | `outline_text` | Experimental 2D outline in source-image coordinates. No physical measurement or volume. | प्रायोगिक 2D रूपरेखा, स्रोत इमेज के निर्देशांकों में। कोई भौतिक माप या आयतन नहीं। |  |  |
@@ -55,6 +55,7 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `yes` | Yes | हाँ |  |  |
 | `no` | No | नहीं |  |  |
 | `unknown_value` | Unavailable | उपलब्ध नहीं |  |  |
+| `none` | None | कोई नहीं |  |  |
 | `glioma_scope` | Segmentation is limited to compatible glioma-focused volumetric inputs. It is not validated for meningioma, pituitary tumors, or standalone 2D images. | सेगमेंटेशन केवल अनुकूल ग्लायोमा-केंद्रित वॉल्यूमेट्रिक इनपुट तक सीमित है। मेनिंजियोमा, पिट्यूटरी ट्यूमर या स्वतंत्र 2D इमेज के लिए यह मान्य नहीं है। |  |  |
 | `grad_cam_scope` | Grad-CAM | Grad-CAM |  |  |
 | `class_names` | {'possible_tumor (type unclear)': 'Possible tumor - type unclear', 'no_tumor': 'No tumor detected'} | {'glioma': 'ग्लायोमा', 'meningioma': 'मेनिंजियोमा', 'pituitary': 'पिट्यूटरी', 'no_tumor': 'कोई ट्यूमर नहीं पाया गया', 'possible_tumor (type unclear)': 'संभावित ट्यूमर - प्रकार अस्पष्ट'} |  |  |

@@ -79,7 +79,7 @@ def test_english_report_legend_and_gradcam_label_match_the_blueprint():
     pdf = build_report(_analysis(), grad_cam_png=_png(90), segmentation_png=_png(200))
     text = "".join(page.extract_text() for page in PdfReader(_bytes_io(pdf)).pages)
     assert "Grad-CAM = qualitative classifier visualization" in text
-    assert "Red overlay = model-predicted segmentation region" in text
+    assert "White region = model-predicted segmentation region" in text
     assert "not a tumor boundary" in text.lower() or "not an exact tumor boundary" in text.lower()
 
 
