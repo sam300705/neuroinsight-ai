@@ -73,16 +73,18 @@ def test_pinned_identifiers_come_from_the_pinned_source_digest():
     assert preprocessing_version == f"handoff-pipeline/{short}"
 
 
-def test_english_report_shows_manifest_id_and_preprocessing_version(monkeypatch):
+def test_english_report_shows_derived_build_ids_not_official_versions(monkeypatch):
     manifest_id, preprocessing_version = pinned_identifiers()
     captured = _captured_text(monkeypatch, _analysis())
 
-    assert any(f"Model manifest ID: {manifest_id}" in text for text in captured)
-    assert any(f"Preprocessing version: {preprocessing_version}" in text for text in captured)
+    # Labels say "derived": these are build digests, not an official model version.
+    assert any(f"Model build ID (derived from pinned source digest): {manifest_id}" in text for text in captured)
+    assert any(f"Preprocessing build (derived from pinned source digest): {preprocessing_version}" in text for text in captured)
+    assert not any("manifest ID" in text.lower() for text in captured)
 
 
 def test_rows_are_left_out_for_a_different_model_version(monkeypatch):
     captured = _captured_text(monkeypatch, _analysis(model_version="bdneuro-v7-resnet50-head-only-exp005"))
 
-    assert not any("Model manifest ID" in text for text in captured)
-    assert not any("Preprocessing version" in text for text in captured)
+    assert not any("Model build ID" in text for text in captured)
+    assert not any("Preprocessing build" in text for text in captured)
