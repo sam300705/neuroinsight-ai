@@ -1,4 +1,4 @@
-# Known limitations — NeuroInsight AI backend
+ # Known limitations — NeuroInsight AI backend
 
 Research prototype only. Not a medical device. Not clinically validated. Not for diagnosis or treatment.
 
@@ -55,7 +55,6 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 31. **A report needs the analysis mask.** The report request must send `segmentation_png_base64` from the analysis result. Clients that omit it receive HTTP 422.
 32. **Performance is measured on one CPU-only WSL machine** (8 images, 3 runs). Warm analyze p50 is about 4.6 s and the worker uses about 2 GB RSS. These figures are not a deployment target. GPU and other hosts are not measured.
 
-
 ## Post-merge status (23 December 2026)
 
 PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). The following are still open:
@@ -63,6 +62,33 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 - Backend deployment and production database migration (migration 0007) are not run.
 - Private storage configuration (`NEUROINSIGHT_PRIVATE`) and live cleanup verification after 24 hours are not run.
 - Hindi PDF keeps its Draft label until a fluent reviewer approves it. No reviewer has been found yet.
-- Live chatbot check (demo case 18) needs a provider key. Offline FAQ is tested.
-- Labelled-image check on 20 images (23 Dec): 15/20 correct, with the five known misses 00004, 00229, 00276, 00280 and 00394. Predicted class and confidence match the integration CSV on all 20. This is a small mapping check, not a clinical accuracy result.
-- Demo checklist cases 9, 10 and 11 need a manual run on the WSL worker.
+- Live chatbot check (demo case 18) done with Groq, English and Hindi, after the completion-token fix (1200). Offline FAQ is tested separately.
+- Labelled-image check on 20 images (23 Dec): 15 of 20 match the filename label, with five documented classifier errors (00004, 00229, 00276, 00280, 00394). Predicted class and confidence match the integration CSV on all 20. This is a curated prediction-consistency check, not an accuracy result.
+- Demo checklist cases 9, 10 and 11 run on the WSL worker. Case 9 is the worker-down path; cases 10 and 11 are the English and Hindi PDF checks.
+
+## Classifier and segmentation limitations (v3.2 deployment)
+
+### Curated 20-image check is not an accuracy figure
+- The 20 curated images give 15 matches and 5 documented classifier errors. This is a prediction-consistency check, not accuracy, and must not be cited as accuracy.
+- Errors in this set: 00004, 00229, 00276, 00280, 00394 (classifier output differs from the filename label).
+
+### Misses the system does not flag
+- Three high-confidence classifier errors are not sent to review: 00229 (glioma predicted as meningioma, confidence 0.9977), 00276 (meningioma predicted as no_tumor, 0.9486), and 00394 (meningioma predicted as glioma, 0.9961). needs_review is False for all three.
+- A "no tumor" answer is never a clearance. The research test set contains tumors that both modules missed, and the report states this.
+- Status: 00229 and 00394 are pending ML-owner confirmation as documented errors.
+
+### Low-confidence errors that are flagged
+- 00004 (glioma predicted as pituitary, confidence 0.7186) and 00280 (meningioma predicted as no_tumor, confidence 0.5647) are flagged for review. The flag is for review only, not a correction.
+
+### Thresholds derived from the test split
+- The mask-uncertainty threshold 0.2564 is the 90th percentile of uncertainty over the 1,000 BRISC test slices. It is used as a descriptive caution flag only (mask_uncertain). It was not tuned for accuracy, but it is test-derived and must be described that way.
+- The low-confidence threshold 0.90 was chosen from the ensemble OOF reliability table, not from the test set. It is provisional.
+
+### Accuracy figures not yet cited
+- Test-set accuracy figures are not cited in this document until the ML owner confirms the split, model configuration and run date. Until then, the repo's documented held-out value (0.8099, EXP-005) is the only figure in repo docs, and it must be reconciled before any release note.
+
+### Segmentation version
+- Training and fixture masks were produced with segmentation_models_pytorch 0.5.0 (manuscript) or 0.6.0 (Kaggle run). The backend pins 0.6.0. Mask parity at 0.6.0 is pending; if it fails, the pin changes to 0.5.0.
+
+### Research prototype
+- Research prototype only. Not a medical device, not clinically validated, not for clinical use.
