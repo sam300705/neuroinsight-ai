@@ -323,7 +323,7 @@ def _unavailable_result(request: Request, mode: AnalysisMode, started_at: float)
         measurement=Measurement(
             kind="unavailable",
             metadata_confirmed=False,
-            limitation="No segmentation was produced because no verified model artifact is configured.",
+            limitation="No segmentation was produced because the inference worker is unavailable or no verified model artifact is configured.",
         ),
         warnings=[MODEL_UNAVAILABLE_MESSAGE],
         limitations=[ACADEMIC_DISCLAIMER, GLIOMA_SCOPE_DISCLAIMER] if mode is AnalysisMode.SEGMENTATION else [ACADEMIC_DISCLAIMER],
