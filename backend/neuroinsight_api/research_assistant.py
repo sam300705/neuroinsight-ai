@@ -26,6 +26,10 @@ ProviderName = Literal["openai", "gemini", "groq"]
 AssistantSource = Literal["offline_faq", "openai", "gemini", "groq"]
 AssistantCategory = Literal["model_explanation", "calibration", "abstention", "grad_cam", "mode_boundary", "methodology", "report", "general", "refusal"]
 MAX_PROVIDER_ANSWER_CHARS = 900
+# Groq's reasoning model counts reasoning tokens toward this limit. At 400 a Hindi JSON
+# answer was truncated and failed validation (HTTP 400 json_validate_failed), so the
+# offline fallback answered instead. 1200 was verified with the live key.
+GROQ_MAX_COMPLETION_TOKENS = 1200
 MAX_CONCURRENT_PROVIDER_REQUESTS = 2
 PROVIDER_ACQUIRE_TIMEOUT_SECONDS = 1.0
 PROVIDER_CIRCUIT_FAILURE_THRESHOLD = 3
@@ -319,7 +323,7 @@ class GroqResearchProvider(ResearchProvider):
             {
                 "model": self.model,
                 "temperature": 0,
-                "max_completion_tokens": 400,
+                "max_completion_tokens": GROQ_MAX_COMPLETION_TOKENS,
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "user", "content": f"{_provider_prompt(request)}\n{schema_hint}"}],
             },
