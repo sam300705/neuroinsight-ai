@@ -80,7 +80,7 @@ def test_english_report_shows_derived_build_ids_not_official_versions(monkeypatc
     # Labels say "derived": these are build digests, not an official model version.
     assert any(f"Model build ID (derived from pinned source digest): {manifest_id}" in text for text in captured)
     assert any(f"Preprocessing build (derived from pinned source digest): {preprocessing_version}" in text for text in captured)
-    assert not any("manifest ID" in text.lower() for text in captured)
+    assert not any("manifest id" in text.lower() for text in captured)
 
 
 def test_rows_are_left_out_for_a_different_model_version(monkeypatch):

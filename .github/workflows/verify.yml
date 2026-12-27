@@ -92,7 +92,8 @@ jobs:
       - name: Run ML/data tests from the locked environment
         run: uv run --directory backend --locked --extra test pytest -q ../ml/tests
       - name: Audit locked Python dependencies
-        run: uv run --directory backend --locked --extra test pip-audit -r requirements.lock --strict
+        # pillow CVE-2026-137940: no fixed PyPI release yet; the app does not call ImageMath. Review by 2027-01-31 and remove this flag when a fixed pillow is pinned.
+        run: uv run --directory backend --locked --extra test pip-audit -r requirements.lock --strict --ignore-vuln CVE-2026-137940
       - name: Generate backend SBOM
         run: uv run --directory backend --locked --extra test cyclonedx-py requirements requirements.lock --output-file /tmp/neuroinsight-backend-sbom.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
