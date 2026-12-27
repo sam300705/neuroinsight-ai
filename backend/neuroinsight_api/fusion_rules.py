@@ -11,6 +11,7 @@ a confirmed diagnosis.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -155,11 +156,25 @@ CLASS_ORDER: tuple[str, ...] = ("glioma", "meningioma", "no_tumor", "pituitary")
 CLASS_SCORE_DECIMALS = 4
 
 
-def class_scores_from_probs(probs: list[float] | None) -> dict[str, float] | None:
+def class_scores_from_probs(probs: Mapping[str, float] | Sequence[float] | None) -> dict[str, float] | None:
     """Name the pipeline's calibrated class probabilities in the locked order.
 
-    Returns None unless the pipeline gave exactly four values, so a partial set is never shown.
+    The pipeline returns a mapping keyed by class name (the real worker output). A plain
+    sequence of four values in CLASS_ORDER is also accepted. Returns None unless all four
+    classes are present and numeric, so a partial set is never shown and a malformed value
+    never fails the whole analysis.
     """
-    if probs is None or len(probs) != len(CLASS_ORDER):
+    if probs is None:
         return None
-    return {name: round(float(p), CLASS_SCORE_DECIMALS) for name, p in zip(CLASS_ORDER, probs)}
+    if isinstance(probs, Mapping):
+        if set(probs) != set(CLASS_ORDER):
+            return None
+        values = [probs[name] for name in CLASS_ORDER]
+    else:
+        values = list(probs)
+        if len(values) != len(CLASS_ORDER):
+            return None
+    try:
+        return {name: round(float(p), CLASS_SCORE_DECIMALS) for name, p in zip(CLASS_ORDER, values)}
+    except (TypeError, ValueError):
+        return None

@@ -119,3 +119,79 @@ def test_english_report_lists_the_four_class_scores(monkeypatch):
 
     assert pdf.startswith(b"%PDF")
     assert any("Four-class scores" in text and "glioma 0.1000" in text and "No tumor detected 0.5646" in text for text in captured)
+
+
+# Regression: the real worker returns class_probs as a mapping keyed by class name.
+# The earlier list-only version raised ValueError on every classification analysis (HTTP 500).
+WORKER_CLASS_PROBS = {"glioma": 0.001, "meningioma": 0.9977, "no_tumor": 0.0005, "pituitary": 0.0008}
+
+
+def test_mapping_from_the_worker_is_named_in_the_locked_order():
+    scores = class_scores_from_probs(WORKER_CLASS_PROBS)
+
+    assert list(scores) == list(CLASS_ORDER)
+    assert scores == {"glioma": 0.001, "meningioma": 0.9977, "no_tumor": 0.0005, "pituitary": 0.0008}
+
+
+def test_mapping_with_missing_or_extra_classes_is_not_shown():
+    assert class_scores_from_probs({"glioma": 0.5, "meningioma": 0.5}) is None
+    assert class_scores_from_probs({**WORKER_CLASS_PROBS, "other": 0.1}) is None
+
+
+def test_non_numeric_values_are_not_shown_instead_of_failing():
+    assert class_scores_from_probs({**WORKER_CLASS_PROBS, "glioma": "glioma"}) is None
+    assert class_scores_from_probs(["a", "b", "c", "d"]) is None
+
+
+def test_analysis_endpoint_succeeds_with_the_worker_mapping(monkeypatch):
+    import io
+
+    from fastapi.testclient import TestClient
+    from PIL import Image
+
+    from neuroinsight_api import app as app_module
+
+    class FakeWorker:
+        def predict(self, payload):
+            return {
+                "bbox": None,
+                "class": "meningioma",
+                "class_probs": WORKER_CLASS_PROBS,
+                "class_probs_uncalibrated": WORKER_CLASS_PROBS,
+                "confidence": 0.9977,
+                "disclaimer": "Academic and research use only.",
+                "final_label": "meningioma",
+                "gradcam_png_base64": None,
+                "image": {"width": 256, "height": 256},
+                "mask_notes": [],
+                "mask_png_base64": None,
+                "mask_uncertain": False,
+                "model_info": {},
+                "needs_review": False,
+                "overlay_png_base64": None,
+                "review_reasons": [],
+                "seg_presence": 0.0,
+                "seg_uncertainty": None,
+                "timing_ms": {},
+                "tumor_area_px": None,
+                "tumor_detected": True,
+                "tumor_pct_of_brain": None,
+                "tumor_pct_of_image": None,
+            }
+
+    buffer = io.BytesIO()
+    Image.effect_noise((256, 256), 64).save(buffer, format="JPEG")  # structured enough to pass upload checks
+    monkeypatch.setattr(app_module.app.state, "classifier", FakeWorker(), raising=False)
+    # The MRI-background check is covered elsewhere; this test targets the result mapping.
+    monkeypatch.setattr(app_module, "validate_upload", lambda *args, **kwargs: None)
+
+    response = TestClient(app_module.app).post(
+        "/api/v1/analyze",
+        data={"mode": "classification"},
+        files={"file": ("scan.jpg", buffer.getvalue(), "image/jpeg")},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "complete"
+    assert body["finding"]["class_scores"] == {"glioma": 0.001, "meningioma": 0.9977, "no_tumor": 0.0005, "pituitary": 0.0008}

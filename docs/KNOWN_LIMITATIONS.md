@@ -92,3 +92,8 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 
 ### Research prototype
 - Research prototype only. Not a medical device, not clinically validated, not for clinical use.
+
+## Dependency audit exception (pillow)
+
+- `pip-audit --strict` ignores CVE-2026-137940 (pillow 13.0.0, `ImageMath` integer divide/modulo overflow). No fixed release exists on PyPI as of 2026-12-26. The application does not call `ImageMath`.
+- Review date: 2027-01-31. Remove the `--ignore-vuln` flag in `.github/workflows/verify.yml` once a fixed pillow is pinned.
