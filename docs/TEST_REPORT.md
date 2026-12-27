@@ -131,6 +131,7 @@ Scope: PR #25 follow-ups (status decision, audit docs, demo checklist, security 
 | Check | Result |
 |---|---|
 | Backend `pytest -q` (sandbox, after the rate-limit test) | **296 passed** (277 before the security-route check, plus 6 in `test_asset_routes_not_served.py`, plus 6 in `test_class_scores.py`, plus 3 in `test_pdf_traceability.py`, plus 3 in `test_review_config.py`, plus 1 in `test_rate_limit_demo.py`) |
+| Backend `pytest -q` after the report wording fix (sandbox, branch `fix/report-wording`) | **299 passed** (296 plus 3 in `test_report_wording.py`). The EN legend test now checks the white-region caption; "Review reasons" and "Uncertainty status" show "None" when a finding has no reasons |
 | Backend `pytest -q` (WSL, branch `f5aeb83`) | **289 passed** (WSL on `6fc4e0c` gave 283) |
 | ML tests `pytest -q ../ml/tests` | **8 passed** |
 | Node `pnpm check` (on `61d7df5` plus the status-decision docs; again after the class-score change in `5af2cb3`) | passed |

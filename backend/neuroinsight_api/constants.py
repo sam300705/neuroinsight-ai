@@ -14,7 +14,8 @@ GLIOMA_SCOPE_DISCLAIMER = (
 )
 
 MODEL_UNAVAILABLE_MESSAGE = (
-    "No verified model artifact is configured. The service will not fabricate a prediction, "
+    "The inference worker is unavailable or no verified model artifact is configured. "
+    "The service will not fabricate a prediction, "
     "segmentation mask, Grad-CAM image, or confidence score."
 )
 
