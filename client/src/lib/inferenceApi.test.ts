@@ -5,6 +5,14 @@ const file = new File(["not-a-real-image"], "corrupted.png", { type: "image/png"
 const realResponse: InferenceAnalysisResponse = { request_id: "request-report", scan_id: "1302e92e-9b7e-43c7-825b-d767b65ea2ee", mode: "classification", status: "complete", model_version: "bdneuro-v7-resnet50-head-only-exp005", processing_time_ms: 314, manual_review_recommended: true, predicted_class: "meningioma", model_confidence_score: 0.8259, calibrated: true, grad_cam_png_base64: "real-derived-overlay", analysis_receipt: "v1.server-issued-receipt.signature", measurement: { kind: "unavailable", metadata_confirmed: false, limitation: "Classification produces no mask or physical measurement." }, warnings: ["Experimental academic result."], limitations: ["Not a medical diagnosis."] };
 const safetyNotice = "Research explanation only; not medical advice or a diagnosis.";
 
+const baseFinding = {
+  schema_version: "neuroinsight-finding/v1", class: "meningioma", confidence: 0.8,
+  final_label: "meningioma", tumor_detected: true, needs_review: true, review_reasons: [],
+  mask_uncertain: true, mask_notes: [], image: { width: 128, height: 128 }, bbox: null,
+  tumor_area_px: null, tumor_pct_of_image: null, tumor_pct_of_brain: null,
+  mask_png_base64: null, overlay_png_base64: null, class_scores: null,
+} satisfies NonNullable<InferenceAnalysisResponse["finding"]>;
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -13,13 +21,7 @@ describe("validateWithInferenceService", () => {
   it.each([null, { glioma: 0.1, meningioma: 0.8, no_tumor: 0.05, pituitary: 0.05 }])(
     "accepts nullable calibrated scores in a strict finding", async class_scores => {
       vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
-      const finding = {
-        schema_version: "neuroinsight-finding/v1", class: "meningioma", confidence: 0.8,
-        final_label: "meningioma", tumor_detected: true, needs_review: true, review_reasons: [],
-        mask_uncertain: true, mask_notes: [], image: { width: 128, height: 128 }, bbox: null,
-        tumor_area_px: null, tumor_pct_of_image: null, tumor_pct_of_brain: null,
-        mask_png_base64: null, overlay_png_base64: null, class_scores,
-      };
+      const finding = { ...baseFinding, class_scores };
       const send = vi.fn().mockResolvedValue(Response.json({ ...realResponse, finding }));
       expect(await validateWithInferenceService(file, "classification", "scores", send))
         .toMatchObject({ ok: true, response: { finding } });
@@ -130,6 +132,24 @@ describe("validateWithInferenceService", () => {
     const result = await validateWithInferenceService(file, "classification", "request-timeout", fetchMock as typeof fetch, 1);
 
     expect(result).toEqual({ ok: false, message: "The server-side validation timed out. No model output has been accepted; please retry once." });
+  });
+
+  it.each(["en", "hi"] as const)("sends the analysis mask and receipt for the %s PDF", async locale => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const finding = { ...baseFinding, mask_png_base64: "bWFzaw==", overlay_png_base64: "b3ZlcmxheQ==" };
+    const send = vi.fn()
+      .mockResolvedValueOnce(Response.json({ ...realResponse, finding }))
+      .mockResolvedValueOnce(new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } }));
+
+    const analysis = await validateWithInferenceService(file, "classification", "mask", send);
+    if (!analysis.ok) throw new Error(analysis.message);
+    expect((await generateResearchReport(analysis.response, send, undefined, locale)).ok).toBe(true);
+    expect(send.mock.calls[1][0]).toBe("https://inference.example/api/v1/report");
+    expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({
+      locale,
+      analysis_receipt: realResponse.analysis_receipt,
+      segmentation_png_base64: finding.mask_png_base64,
+    });
   });
 
   it("generates a PDF artifact request from real response metadata and derived Grad-CAM only", async () => {
