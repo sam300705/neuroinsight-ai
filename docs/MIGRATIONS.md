@@ -61,12 +61,34 @@ If any count is non-zero, stop. Investigate and reconcile the orphaned metadata 
 4. Apply `0005_conscious_jocasta.sql`.
 5. Apply `0006_restore_referential_guards.sql`.
 6. Re-run the orphan preflight queries.
-7. Start the application and verify the artifact reconciliation worker can access the database and configured storage provider.
-8. In non-production, perform a synthetic save → replace → download → delete → reconciliation exercise before relying on physical-erasure claims.
+7. Verify and apply 0007 as described below.
+8. Start the application and verify the artifact reconciliation worker can access the database and configured storage provider.
+9. In non-production, perform a synthetic save → replace → download → delete → reconciliation exercise before relying on physical-erasure claims.
 
 ### Environment already on 0005
 
 Do not roll back `0005`. Run the preflight checks, then apply `0006` and verify the resulting foreign keys/column nullability.
+
+## 0007 — nullable finding metadata
+
+Confirm the target against the deployed Node service's secret binding and managed database identity. Use an authenticated session without printing the connection string. These read-only checks assume the default Drizzle journal table.
+
+```sql
+SELECT DATABASE(), @@hostname, @@port;
+SELECT id, hash, created_at FROM __drizzle_migrations ORDER BY created_at;
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'scan_records'
+  AND COLUMN_NAME IN ('rule_version', 'triggered_rules', 'class_scores');
+```
+
+Compare timestamps with `drizzle/meta/_journal.json` and hashes with the committed SQL files. Confirm the 0006 constraints above. The 0007 timestamp is `1797859300512`. Expect nullable `rule_version varchar(20)`, `triggered_rules json` and `class_scores json`.
+
+- If journal and columns already match, skip migration.
+- If history diverges or only some changes exist, stop and reconcile with the database owner. MySQL DDL can commit between statements. Do not rerun blindly or edit the journal.
+- If history matches through 0006 and all three columns are absent, record a recoverable snapshot and a baseline of existing record counts during a quiet window. With only 0007 pending, run `pnpm exec drizzle-kit migrate` once from the reviewed checkout using the Node service's target. This runs the migration stage of `db:push` without generating SQL.
+
+Repeat the queries, compare existing counts before new writes, and confirm older records remain readable with null metadata. Use an isolated synthetic account to save and read all three fields and verify a second account cannot access the record. Roll back application versions together if needed. Retain additive columns and existing records. Coordinate any database restore separately to protect newer writes.
 
 ## Runtime invariant
 
