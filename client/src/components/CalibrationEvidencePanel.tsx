@@ -1,15 +1,15 @@
 import { ChartNoAxesCombined, Gauge, ShieldAlert } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { InferenceAnalysisResponse } from "@/lib/inferenceApi";
-import { validationEvidenceFor } from "@/lib/researchPassport";
+import { EXP005_MODEL_VERSION, validationEvidenceFor } from "@/lib/researchPassport";
 
 const copy = {
   en: {
-    eyebrow: "EXP-005 validation evidence",
+    eyebrow: "Archived EXP-005 validation",
     title: "Calibration boundary, not a medical probability",
     intro:
       "This visual uses the audited validation-only calibration record. It helps explain the software decision boundary without upgrading the score into clinical evidence.",
-    score: "Current model score",
+    score: "EXP-005 score",
     threshold: "Abstention threshold",
     margin: "Distance from threshold",
     ece: "Validation ECE",
@@ -23,11 +23,11 @@ const copy = {
       "Same released dataset, image-level validation only. No patient-level, external, prospective, or clinical calibration claim.",
   },
   hi: {
-    eyebrow: "EXP-005 validation evidence",
+    eyebrow: "EXP-005 का ऐतिहासिक सत्यापन",
     title: "Calibration boundary — medical probability नहीं",
     intro:
       "यह visual audited validation-only calibration record दिखाता है। इसका उद्देश्य software decision boundary समझाना है, score को clinical evidence बनाना नहीं।",
-    score: "Current model score",
+    score: "EXP-005 स्कोर",
     threshold: "Abstention threshold",
     margin: "Threshold से दूरी",
     ece: "Validation ECE",
@@ -44,6 +44,7 @@ const copy = {
 
 export function CalibrationEvidencePanel({ analysis }: { analysis: InferenceAnalysisResponse }) {
   const { language } = useLanguage();
+  if (analysis.model_version !== EXP005_MODEL_VERSION) return null;
   const text = copy[language];
   const evidence = validationEvidenceFor(analysis);
   const confidence = typeof analysis.model_confidence_score === "number"

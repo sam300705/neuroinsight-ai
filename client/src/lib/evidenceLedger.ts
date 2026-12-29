@@ -15,15 +15,15 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
   {
     id: "mode-a-runtime",
     category: "model",
-    title: "Mode A experimental classifier runtime",
+    title: "Archived EXP-005 classifier",
     state: "demonstrated",
-    evidence: "EXP-005 exposes a checksum/metadata-verified ONNX inference path and fail-closed unavailable state.",
+    evidence: "EXP-005 used a checksum/metadata-verified ONNX inference path and fail-closed unavailable state.",
     boundary: "2D four-class academic image classification only; not a diagnostic model.",
   },
   {
     id: "internal-image-testing",
     category: "data",
-    title: "Held-out image-level testing",
+    title: "EXP-005 held-out image testing",
     state: "demonstrated",
     evidence: "EXP-005 records a fixed same-dataset image-level validation partition and a held-out 889-image test partition.",
     boundary: "This is not patient-level, institutional, geographic, temporal, or external testing.",
@@ -31,7 +31,7 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
   {
     id: "calibration",
     category: "uncertainty",
-    title: "Validation-only score calibration",
+    title: "EXP-005 validation calibration",
     state: "demonstrated",
     evidence: "Temperature scaling, ECE/Brier evidence, and a validation-derived 0.55 abstention threshold are recorded for EXP-005.",
     boundary: "The model score remains an experimental model score, not a medical probability.",
@@ -39,7 +39,7 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
   {
     id: "selective-abstention",
     category: "uncertainty",
-    title: "Selective abstention",
+    title: "EXP-005 selective abstention",
     state: "demonstrated",
     evidence: "Scores below the declared EXP-005 threshold enter low-confidence status with manual-review guidance.",
     boundary: "Abstention does not establish safe performance under distribution shift.",
@@ -97,7 +97,7 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
     category: "data",
     title: "Patient/case-disjoint evaluation",
     state: "not_established",
-    evidence: "The currently documented EXP-005 release evidence is image-level and contains no patient identifiers for a defensible case-disjoint split.",
+    evidence: "The archived EXP-005 release evidence is image-level and contains no patient identifiers for a defensible case-disjoint split.",
     boundary: "No patient-level performance claim is permitted from this evidence.",
   },
   {
@@ -105,7 +105,7 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
     category: "uncertainty",
     title: "Validated out-of-distribution detection",
     state: "not_established",
-    evidence: "No evaluated OOD detector or declared shifted benchmark is part of the current release evidence.",
+    evidence: "No evaluated OOD detector or declared shifted benchmark is part of the archived EXP-005 evidence.",
     boundary: "Do not substitute ad-hoc image statistics or entropy thresholds for validated OOD evidence.",
   },
   {
@@ -121,7 +121,7 @@ export const evidenceLedger: readonly EvidenceLedgerEntry[] = Object.freeze([
     category: "clinical",
     title: "Subgroup / fairness evaluation",
     state: "not_established",
-    evidence: "The current release evidence does not contain lawful metadata adequate for defensible subgroup performance analysis.",
+    evidence: "The archived EXP-005 evidence does not contain lawful metadata adequate for defensible subgroup performance analysis.",
     boundary: "No demographic fairness claim is made.",
   },
   {
@@ -157,7 +157,7 @@ export function exportEvidenceLedger() {
     schema_version: EVIDENCE_LEDGER_VERSION,
     generated_from: "declared_release_evidence",
     aggregate_trust_score: null,
-    note: "No aggregate trust score is produced because strong evidence in one dimension must not hide missing evidence in another.",
+    note: "Historical EXP-005 evidence only. These metrics do not describe v3.2. No aggregate trust score is produced because strong evidence in one dimension must not hide missing evidence in another.",
     entries: evidenceLedger,
   };
 }

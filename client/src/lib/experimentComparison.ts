@@ -12,7 +12,7 @@ export type ExperimentComparisonRecord = {
   externalValidation: boolean;
   calibratedForRelease: boolean;
   onnxReleaseArtifact: boolean;
-  releaseStatus: "active_mode_a" | "research_only_not_promoted";
+  releaseStatus: "historical_mode_a" | "research_only_not_promoted";
 };
 
 export const experimentComparisonRecords: readonly ExperimentComparisonRecord[] = Object.freeze([
@@ -30,7 +30,7 @@ export const experimentComparisonRecords: readonly ExperimentComparisonRecord[] 
     externalValidation: false,
     calibratedForRelease: true,
     onnxReleaseArtifact: true,
-    releaseStatus: "active_mode_a",
+    releaseStatus: "historical_mode_a",
   },
   {
     experimentId: "EXP-006",
@@ -106,6 +106,6 @@ export function exportExperimentComparison() {
     records: experimentComparisonRecords,
     promotion_review: currentExperimentPromotionReview(),
     aggregate_model_score: null,
-    note: "Model promotion is evidence-gated and owner-reviewed; this export intentionally does not compute a single weighted model score.",
+    note: "Historical comparison of EXP-005 and EXP-006 only. This review excludes v3.2. Model promotion is evidence-gated and owner-reviewed; this export intentionally does not compute a single weighted model score.",
   };
 }
