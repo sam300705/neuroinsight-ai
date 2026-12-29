@@ -52,16 +52,23 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 
 29. **The classification PDF has no Grad-CAM image.** For a classification finding the signed receipt binds the mask hash but not Grad-CAM, so Grad-CAM is left out of the report.
 30. **Each analysis receipt is single-use once a PDF is delivered, and expires** after `ANALYSIS_RECEIPT_TTL_SECONDS` (default 300 s, maximum 900 s). A failed report build releases the receipt for retry; a reservation lasts 60 s. The local guard is process-only; set `REQUIRE_DISTRIBUTED_CONTROLS=true` with Upstash for shared replay protection. Clients must run a new analysis for each report, including for the second language.
-31. **A report needs the analysis mask.** The report request must send `segmentation_png_base64` from the analysis result. Clients that omit it receive HTTP 422.
+31. **Report images depend on the result.** The v3.2 client sends the analysis mask when present. A receipt bound to a mask requires the matching mask.
 32. **Performance is measured on one CPU-only WSL machine** (8 images, 3 runs). Warm analyze p50 is about 4.6 s and the worker uses about 2 GB RSS. These figures are not a deployment target. GPU and other hosts are not measured.
 
-## Post-merge status (23 December 2026)
+## Post-merge status (29 December 2026)
 
-PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). The following are still open:
+PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). PRs #27 to #32 are also merged; `main` reached `0183b50` (PR #32). On `0183b50`, run in WSL on 29 December 2026: backend `pytest` 309 passed; `pytest ../ml/tests` 8 passed.
 
-- Backend deployment and production database migration (migration 0007) are not run.
-- Private storage configuration (`NEUROINSIGHT_PRIVATE`) and live cleanup verification after 24 hours are not run.
-- Hindi PDF keeps its Draft label until a fluent reviewer approves it. No reviewer has been found yet.
+### Deployment evidence and remaining checks
+
+- The frontend owner verified the Vercel production API binding and Azure v3.2 readiness. The results page does not mount `CalibrationEvidencePanel` or `ExperimentArena`. The separate `/evidence` archive contains EXP-005 data. See [production readiness](PRODUCTION_READINESS.md).
+- In `client/src/lib/inferenceApi.ts`, v3.2 report requests send `analysis.finding.mask_png_base64` as `segmentation_png_base64` with the server receipt. PR #32 tests this for English and Hindi with an overlay distinct from the mask. Legacy results without a finding use the Grad-CAM path. Live PDF downloads still need confirmation.
+- The running Azure API removed three backdated synthetic files across uploads, assets and reports and preserved fresh controls. This confirms scheduled cleanup with simulated age. A full 24-hour observation is pending.
+- Harsh owns SQL. The production Node/MySQL target, migration history through 0006, column state and orphan counts are unverified. Confirm the target, run the [read-only checks](MIGRATIONS.md) and verify a recoverable database backup before any change. The API backup is separate.
+- Hindi PDFs remain Draft pending fluent review.
+
+### Earlier test evidence
+
 - Live chatbot check (demo case 18) done with Groq, English and Hindi, after the completion-token fix (1200). Offline FAQ is tested separately.
 - Labelled-image check on 20 images (23 Dec): 15 of 20 match the filename label, with five documented classifier errors (00004, 00229, 00276, 00280, 00394). Predicted class and confidence match the integration CSV on all 20. This is a curated prediction-consistency check, not an accuracy result.
 - Demo checklist cases 9, 10 and 11 run on the WSL worker. Case 9 is the worker-down path; cases 10 and 11 are the English and Hindi PDF checks.
