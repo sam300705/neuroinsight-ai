@@ -80,7 +80,7 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 
 ### Dataset and model lines
 - v3.2 is trained and tested on BRISC 2025.
-- EXP-005 (accuracy 0.8099, macro-F1 0.8080, fixed split, image-level) is documented in MODEL_CARD, TEST_REPORT and PUBLIC_HANDOVER as the Mode A model line. It is a separate model line from the v3.2 model served by this backend. Its data source and split are being confirmed. Do not cite it as v3.2 performance.
+-  The relation of EXP-005 to v3.2 is unverified. The ML owner cannot find EXP-005 or 0.8099 in the v3.2 notebooks, and which weights the public app loads is being confirmed. Do not cite 0.8099 as v3.2 performance.
 - The Mendeley classification audit records (DOI 10.17632/zwr4ntf94j.1, 12,064 images) describe a different dataset and are not evidence for v3.2.
 - SEGMENTATION_DATA_AND_EXPERIMENT.md describes a separate 128x128 CPU experiment (whole tumor, eight axial slices per case). It is not the v3.2 segmenter.
 

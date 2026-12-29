@@ -114,48 +114,61 @@ Target error body (blueprint section 6):
 
 Target rule: a missing component is never reported as "no tumor". The API returns `unavailable` (HTTP 200) with an explicit component status. `analysis_failed` is not used (D19).
 
-## Part C — Decisions needed before freeze
+Component statuses (`available`, `empty`, `not_run`, `failed`) and the top-level values `partial_result` and `analysis_incomplete` are target vocabulary from the blueprint. They are not emitted by the current code. The emitted top-level values are `complete`, `low_confidence` and `unavailable` (C8).
+
+## Part C - Decisions needed before freeze
 
 | # | Item | Current | Blueprint | Owner | Recommended action |
 |---|---|---|---|---|---|
 | C1 | Route naming | `/analyze`, `/classify`, `/segment`, `/report` | `/predictions`, `/reports/{run_id}` | Backend + Frontend (Kumar) | Pick one. If the frontend already uses current names, keep them and add the blueprint routes as the next version |
 | C2 | Error body | DONE 16 Dec: blueprint shape implemented; `detail` kept as legacy alias | `{error:{code,message,message_key,request_id,retryable}}` | Backend + Frontend | Approved by Kumar. Frontend `safeMessage` reads `error.message` first |
-| C3 | Stored run / `run_id` | None (stateless, receipt-based) | `PredictionRun` persisted, retrievable by ID | Backend | Required for traceability. Day 9–10 (DB) |
+| C3 | Stored run / `run_id` | None (stateless, receipt-based) | `PredictionRun` persisted, retrievable by ID | Backend | Required for traceability. Day 9-10 (DB) |
 | C4 | PDF library | fpdf2 (Hindi works with HarfBuzz shaping). Unused `reportlab` dependency removed 18 Dec | fpdf2 | Backend | Recorded as D12 in `docs/DECISIONS.md` |
-| C5 | Temperature | T=0.605 (repo label, classifier v3.2) | Do not assume. Map each T to a checkpoint set. T=0.567 also appears in project notes | ML owner | Get the mapping in writing. Lock one value in the manifest |
+| C5 | Temperature | Resolved 29 Dec 2026 by the ML owner: T=0.605 for the deployed EfficientNetV2-S (3 folds). 0.567 is the nine-model, three-backbone ensemble value and is not deployed | Do not assume | ML owner + Backend | Closed. Manifest records `temperature: 0.605` and `manifest_temperature_overridden: 0.567` |
 | C6 | NIfTI input | Validator accepts NIfTI, no model | JPEG/PNG only until end-to-end tested | Backend | Disable NIfTI in `/analyze` and `/segment` until tested, or document it as unavailable |
 | C7 | Area label | `measurement.kind = relative_area`, unit `percent` | "relative 2D slice area" only | Backend | Confirm all UI and PDF strings use this label |
 | C8 | Status values | `complete`, `low_confidence`, `unavailable` emitted; `incompatible` listed but not emitted | Decided 20 Dec (D19): no `analysis_failed` | Backend | Closed. Component failures map to `unavailable` |
-| C9 | Model manifest | `v32_artifacts.json` (`model_version`, `source_sha256`, `files`, `folds`) | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Extend the template (Part D) |
+| C9 | Model manifest | Most values known (see Part D). Open: reference fixtures (E5) and the signed manifest file | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Finish Part D. Reference fixtures stay BLOCKED until the minimum in Part D is met |
+| C10 | Segmentation library | segmentation_models_pytorch 0.6.0 pinned; parity passes on 00004, 00229, 00394 (29 Dec 2026) | - | Backend | Closed for the pin |
+| C11 | Model line naming | Backend uses "Mode A" for v3.2. Client code describes EXP-005 as a ResNet50 head-only classifier on BDNeuro-MRI v7. The deployed public model is not confirmed | - | Frontend owner (Kumar) + ML owner | Decide labels. EXP-005 figures must not be shown as v3.2 results |
 
-## Part D — Model manifest template (draft, values unknown are BLOCKED)
+## Part D - Model manifest template (draft)
+
+Values confirmed by the ML owner on 29 Dec 2026 are filled in. Values still marked BLOCKED keep the model out of production.
 
 ```json
 {
-  "manifest_id": "neuroinsight-deploy-YYYYMMDD-v1",
+  "manifest_id": "BLOCKED: no official ID from ML owner; use derived build ID until then",
   "status": "BLOCKED",
   "classifier": {
     "architecture": "EfficientNetV2-S",
     "framework": "tensorflow",
     "input_size_px": 320,
-    "class_order": "BLOCKED: ML owner to confirm",
-    "folds": "BLOCKED: list filenames",
-    "sha256": "BLOCKED: fill from checkpoint files",
-    "tta_views": ["identity", "horizontal_flip", "rotate_+5", "rotate_-5"],
-    "temperature": "BLOCKED: confirm 0.605 vs 0.567 mapping",
-    "preprocessing_version": "BLOCKED"
+    "class_order": ["glioma", "meningioma", "no_tumor", "pituitary"],
+    "folds": [0, 1, 2],
+    "weights_sha256": "BLOCKED: fill from hashes.csv (f0, f1, f2 weight files)",
+    "tta_views": ["id", "hflip", "rot5", "rot-5"],
+    "temperature": 0.605,
+    "manifest_temperature_overridden": 0.567,
+    "preprocessing_version": "v1"
   },
   "segmenter": {
-    "architecture": "U-Net / ResNet34",
+    "architecture": "Unet",
+    "encoder": "resnet34",
     "framework": "pytorch",
     "input_size_px": 384,
-    "folds": "BLOCKED: list filenames",
-    "sha256": "BLOCKED",
-    "threshold": "BLOCKED",
-    "postprocessing_version": "BLOCKED"
+    "folds": [0, 1, 2, 3, 4],
+    "tta": ["id", "hflip"],
+    "threshold_tau": 0.4,
+    "presence_gate_g": 0.3,
+    "min_component_fraction_rho": 0.0005,
+    "clahe": false,
+    "uncertainty_flag_threshold": 0.2564219832420349,
+    "smp_version": "0.6.0",
+    "sha256": "BLOCKED: fill from combined per-fold hashes (hashes.csv)"
   },
-  "fusion_rule_version": "BLOCKED: exact OR rule from research integration code",
-  "reference_fixtures": "BLOCKED: at least 5 known-good input/output pairs",
+  "fusion_rule_version": "r1",
+  "reference_fixtures": "BLOCKED: 3 of 10 full outputs (00004, 00229, 00394); 7 requested from ML owner",
   "runtime": {
     "python": "3.12",
     "lockfile": "backend/uv.lock",
@@ -166,8 +179,10 @@ Target rule: a missing component is never reported as "no tumor". The API return
 
 Rules: no secrets, no patient data, no guessed values. A field marked BLOCKED keeps the model out of production.
 
-## Part E — Open questions for the frontend owner
+## Part E - Open questions for the frontend owner
 
 1. Do we keep the current route names for the demo, and add `/api/v1/predictions` later? (C1)
 2. Can the frontend accept the blueprint error body? (C2)
 3. Do you need `run_id` polling, or is synchronous response enough for the demo? (C3)
+4. Which model does the deployed public app serve, and where is EXP-005 shown? (C11)
+ 
