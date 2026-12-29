@@ -18,20 +18,20 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 
 10. **Upload checks are structural, not an MRI detector.** The "MRI plausibility" screen (chromatic fraction, background, intensity range) is a heuristic. It can reject valid scans and can accept some non-MRI images.
 11. **Accepted formats:** PNG and JPEG for classification. NIfTI is parsed by the validator, but no segmentation model is wired, so `/segment` returns unavailable.
-12. **Size limit is 50 MB** (blueprint suggests 10-15 MB). Still to confirm with the deployment and frontend (decision S1).
+12. **The API upload limit is 50 MiB** (D21). Effective limits also depend on the frontend and proxy.
 
 ## Platform and runtime
 
 13. **v3.2 inference needs Linux (Unix domain sockets).** On Windows the worker returns 503. Local demos on Windows show "no model result" by design.
 14. **Real v3.2 inference is verified on one Linux (WSL) machine only.** The handoff hashes match `v32_artifacts.json`, the handoff's own regression check passes 8/8, and `/analyze` results match it for those 8 images. Grad-CAM and the full golden parity set (item 15) are not yet verified through the API. Other machines and the deployed environment still need the same checks.
-15. **Golden fixtures are incomplete.** Only 8 BRISC images are described. The blueprint asks for at least 10 with all four classes, an empty-mask case, a disagreement case, a low-confidence case and a mask-uncertain case.
+15. **Ten golden fixtures are available.** WSL parity and fixture coverage are separate from end-to-end API validation. The reference environment label still needs confirmation (E5 below).
 16. **Segmentation library version: the handoff pins `segmentation-models-pytorch==0.6.0`,** and the worker environment uses that pin. The manuscript still mentions 0.5.0. The ML owner should confirm the manuscript wording matches the version that produced the saved results.
 17. **Checkpoint loading:** the notebook uses `torch.load(..., weights_only=False)`. The backend must verify SHA-256 hashes before any load, and must not load a checkpoint whose hash differs.
 18. **Older `ml/classification` scripts use the label `notumor` and an older order.** They belong to the archived experiment and must not be used for the v3.2 pipeline.
 
 ## Storage, history and privacy
 
-19. **No persistent run history yet.** Results are returned and not stored by the Python backend. History decision is open (D11).
+19. **Python returns results without storing run history.** Persistent history belongs to Node and MySQL (D11, D25). Production history remains unverified.
 20. **Local retention depends on a running scheduler.** Temporary objects expire after 24 hours. Verify the mount and cleanup logs on each deployment (D10).
 21. **Reports are generated from the signed receipt,** not from a stored snapshot. Replay protection depends on the shared control store being configured.
 22. **No compliance claims.** Nothing here is certified for HIPAA, GDPR, DPDP or medical-device regulation.

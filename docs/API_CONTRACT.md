@@ -56,7 +56,7 @@ Response (`ChatResponse`):
 
 Request (`ReportRequest`, `extra=forbid`):
 - `analysis_receipt` (required, from a prior `/analyze` or `/classify` response)
-- `grad_cam_png_base64`, `segmentation_png_base64` (optional)
+- For a v3.2 finding, the dashboard sends `segmentation_png_base64` from `finding.mask_png_base64` with the receipt. A bound mask must match. The legacy path without a finding sends `grad_cam_png_base64` instead.
 - `locale` (`en` | `hi`, default `en`)
 
 Response: `application/pdf` attachment.
