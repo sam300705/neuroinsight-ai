@@ -1,4 +1,4 @@
- # Known limitations - NeuroInsight AI backend
+# Known limitations - NeuroInsight AI backend
 
 Research prototype only. Not a medical device. Not clinically validated. Not for diagnosis or treatment.
 
@@ -80,8 +80,9 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 
 ### Dataset and model lines
 - v3.2 is trained and tested on BRISC 2025.
--  The relation of EXP-005 to v3.2 is unverified. The ML owner cannot find EXP-005 or 0.8099 in the v3.2 notebooks, and which weights the public app loads is being confirmed. Do not cite 0.8099 as v3.2 performance.
-- The Mendeley classification audit records (DOI 10.17632/zwr4ntf94j.1, 12,064 images) describe a different dataset and are not evidence for v3.2.
+- The public research API reported `neuroinsight-ai-v3.2` for 2D classification. See [Azure activation and readiness evidence](PRODUCTION_READINESS.md). Separate volumetric NIfTI segmentation remains unavailable.
+- EXP-005 was a ResNet50 head-only experiment with an ONNX path. Its 889-image test split, 0.8099 accuracy and 0.55 abstention threshold belong to that historical experiment. The v3.2 pipeline uses EfficientNetV2-S at temperature 0.605, a provisional 0.90 review threshold and U-Net/ResNet34 for the predicted 2D mask.
+- The [12,064-image Mendeley audit (v1)](https://doi.org/10.17632/zwr4ntf94j.1) and [BDNeuro-MRI v7](https://doi.org/10.17632/zwr4ntf94j.7) refer to different versions of one record. Image and split equivalence is unverified. Neither establishes v3.2 performance on BRISC 2025.
 - SEGMENTATION_DATA_AND_EXPERIMENT.md describes a separate 128x128 CPU experiment (whole tumor, eight axial slices per case). It is not the v3.2 segmenter.
 
 ### Thresholds derived from the test split

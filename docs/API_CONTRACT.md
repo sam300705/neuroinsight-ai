@@ -130,11 +130,11 @@ Component statuses (`available`, `empty`, `not_run`, `failed`) and the top-level
 | C8 | Status values | `complete`, `low_confidence`, `unavailable` emitted; `incompatible` listed but not emitted | Decided 20 Dec (D19): no `analysis_failed` | Backend | Closed. Component failures map to `unavailable` |
 | C9 | Model manifest | Most values known (see Part D). Open: reference fixtures (E5) and the signed manifest file | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Finish Part D. Reference fixtures: Part D minimum met (10 of 10 full outputs, 29 Dec 2026); ML owner to confirm SMP label. Manifest stays BLOCKED on other fields |
 | C10 | Segmentation library | segmentation_models_pytorch 0.6.0 pinned; parity passes on 00004, 00229, 00394 (29 Dec 2026) | - | Backend | Closed for the pin |
-| C11 | Model line naming | Backend uses "Mode A" for v3.2. Client code describes EXP-005 as a ResNet50 head-only classifier on BDNeuro-MRI v7. The deployed public model is not confirmed | - | Frontend owner (Kumar) + ML owner | Decide labels. EXP-005 figures must not be shown as v3.2 results |
+| C11 | Model line naming | Public 2D analysis uses neuroinsight-ai-v3.2 (EfficientNetV2-S and U-Net/ResNet34). The archived EXP-005 classifier used a ResNet50 head and ONNX. | Use model version rather than Mode A alone | Frontend owner | Resolved for the research dashboard. Keep historical figures separate from v3.2 results. See [deployment evidence](PRODUCTION_READINESS.md). |
 
 ## Part D - Model manifest template (draft)
 
-Values confirmed by the ML owner on 29 Dec 2026 are filled in. Values still marked BLOCKED keep the model out of production.
+Values confirmed by the ML owner on 29 Dec 2026 are filled in. The public research demo runs v3.2. Its readiness check does not certify the draft manifest or clinical use.
 
 ```json
 {
@@ -184,5 +184,3 @@ Rules: no secrets, no patient data, no guessed values. A field marked BLOCKED ke
 1. Do we keep the current route names for the demo, and add `/api/v1/predictions` later? (C1)
 2. Can the frontend accept the blueprint error body? (C2)
 3. Do you need `run_id` polling, or is synchronous response enough for the demo? (C3)
-4. Which model does the deployed public app serve, and where is EXP-005 shown? (C11)
- 
