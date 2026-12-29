@@ -13,8 +13,8 @@ import { evidenceGraph, exportEvidenceGraph } from "@/lib/evidenceGraph";
 const copy = {
   en: {
     eyebrow: "Claim-to-Evidence Ledger",
-    title: "Every capability must show its evidence — including missing evidence",
-    intro: "A versioned, exportable factsheet for the historical EXP-005 research release. It deliberately avoids a single trust score because strong evidence in one dimension must not hide a missing external, subgroup, OOD, or prospective evaluation.",
+    title: "EXP-005 research archive",
+    intro: "This archive covers the ResNet50 experiment on BDNeuro-MRI v7. Its 889 test images and 0.55 abstention threshold apply only to EXP-005. The live v3.2 pipeline uses EfficientNetV2-S for classification and U-Net/ResNet34 for outlines. Its provisional low-confidence review threshold is 0.90.",
     demonstrated: "Demonstrated",
     conditional: "Conditional",
     notEstablished: "Not established",
@@ -27,14 +27,14 @@ const copy = {
     guidanceDetail: "The structure is inspired by transparency and reproducibility principles in CLAIM 2024 and TRIPOD+AI. NeuroInsight does not claim formal checklist compliance, regulatory approval, or clinical readiness.",
     claimPolicy: "Evidence policy",
     claimPolicyDetail: "Code existence is not enough. A capability is marked demonstrated only when the repository contains the corresponding implementation and declared release evidence. Environment-dependent capabilities stay conditional. Missing scientific evidence stays visible as not established.",
-    graphTitle: "Evidence provenance graph",
+    graphTitle: "Historical EXP-005 evidence graph",
     graphIntro: "Trace how audited data, the EXP-005 experiment, calibration, runtime, release truth, and portable result evidence relate. Connectivity is provenance, not a trust score.",
     graphRelations: "Declared relationships",
   },
   hi: {
     eyebrow: "Claim-to-Evidence Ledger",
-    title: "हर capability के साथ उसका evidence दिखेगा — missing evidence भी",
-    intro: "ऐतिहासिक EXP-005 शोध रिलीज़ के लिए versioned, exportable factsheet। एक single trust score जानबूझकर नहीं दिया जाता, क्योंकि एक dimension की strong evidence external, subgroup, OOD या prospective evaluation की कमी को छिपा नहीं सकती।",
+    title: "EXP-005 शोध संग्रह",
+    intro: "यह संग्रह BDNeuro-MRI v7 पर किए गए ResNet50 प्रयोग का है। 889 परीक्षण चित्र और 0.55 की सीमा केवल EXP-005 के लिए हैं। मौजूदा v3.2 में वर्गीकरण के लिए EfficientNetV2-S और रूपरेखा के लिए U-Net/ResNet34 का उपयोग होता है। कम विश्वास पर समीक्षा की अस्थायी सीमा 0.90 है।",
     demonstrated: "Demonstrated",
     conditional: "Conditional",
     notEstablished: "Not established",
@@ -47,7 +47,7 @@ const copy = {
     guidanceDetail: "Structure CLAIM 2024 और TRIPOD+AI की transparency/reproducibility principles से inspired है। NeuroInsight formal checklist compliance, regulatory approval या clinical readiness claim नहीं करता।",
     claimPolicy: "Evidence policy",
     claimPolicyDetail: "केवल code होना पर्याप्त नहीं है। Capability को demonstrated तभी mark किया जाता है जब repository में implementation और declared release evidence दोनों हों। Environment-dependent capabilities conditional रहती हैं और missing scientific evidence not established के रूप में visible रहती है।",
-    graphTitle: "Evidence provenance graph",
+    graphTitle: "EXP-005 के ऐतिहासिक साक्ष्य",
     graphIntro: "Audited data, EXP-005 experiment, calibration, runtime, release truth और portable result evidence का संबंध trace करें। Connectivity provenance है, trust score नहीं।",
     graphRelations: "Declared relationships",
   },
@@ -107,8 +107,8 @@ export default function EvidenceLedger() {
           {stateOrder.map(state => <button key={state} type="button" onClick={() => setFilter(state)} aria-pressed={filter === state} className={`rounded-full px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${filter === state ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{labelFor(state)} · {countFor(state)}</button>)}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => downloadJson("neuroinsight-evidence-ledger-2026-09-11.json", exportEvidenceLedger())} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><Download className="size-4" />{text.export}</button>
-          <button type="button" onClick={() => downloadJson("neuroinsight-evidence-graph-2026-09-11.json", exportEvidenceGraph())} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><Network className="size-4" />{text.exportGraph}</button>
+          <button type="button" onClick={() => downloadJson("neuroinsight-exp005-archive-evidence-ledger-2026-09-11.json", exportEvidenceLedger())} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><Download className="size-4" />{text.export}</button>
+          <button type="button" onClick={() => downloadJson("neuroinsight-exp005-archive-evidence-graph-2026-09-11.json", exportEvidenceGraph())} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><Network className="size-4" />{text.exportGraph}</button>
         </div>
       </div>
     </section>
