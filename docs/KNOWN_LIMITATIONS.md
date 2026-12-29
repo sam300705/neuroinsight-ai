@@ -55,12 +55,19 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 31. **A report needs the analysis mask.** The report request must send `segmentation_png_base64` from the analysis result. Clients that omit it receive HTTP 422.
 32. **Performance is measured on one CPU-only WSL machine** (8 images, 3 runs). Warm analyze p50 is about 4.6 s and the worker uses about 2 GB RSS. These figures are not a deployment target. GPU and other hosts are not measured.
 
-## Post-merge status (23 December 2026)
+## Post-merge status (29 December 2026)
 
-PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). The following are still open:
+PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). PRs #27 to #32 are also merged; `main` is at `0183b50` (PR #32). On `0183b50`, run in WSL on 29 December 2026: backend `pytest` 309 passed; `pytest ../ml/tests` 8 passed.
 
-- Backend deployment and production database migration (migration 0007) are not run.
-- Private storage configuration (`NEUROINSIGHT_PRIVATE`) and live cleanup verification after 24 hours are not run.
+Reported by the frontend owner on 29 December 2026. Not independently verified by the backend team:
+
+- Frontend deployment, Azure backend update, private storage configuration (`NEUROINSIGHT_PRIVATE`) and a live automatic cleanup test are reported as done.
+- Segmentation mask integration is reported as done. Whether the frontend sends `segmentation_png_base64` (taken from `mask_png_base64` in the analyze response) in the `/report` request is still to be confirmed.
+
+Still open:
+
+- Migration 0007 in production. The frontend owner must confirm the target database and the state of migrations 0004 to 0006 first. A backup is taken before any run.
+- Which model the public app serves, and whether EXP-005 is shown next to v3.2 results, is pending confirmation.
 - Hindi PDF keeps its Draft label until a fluent reviewer approves it. No reviewer has been found yet.
 - Live chatbot check (demo case 18) done with Groq, English and Hindi, after the completion-token fix (1200). Offline FAQ is tested separately.
 - Labelled-image check on 20 images (23 Dec): 15 of 20 match the filename label, with five documented classifier errors (00004, 00229, 00276, 00280, 00394). Predicted class and confidence match the integration CSV on all 20. This is a curated prediction-consistency check, not an accuracy result.
