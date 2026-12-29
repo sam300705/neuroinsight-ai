@@ -214,14 +214,34 @@ describe("validateWithInferenceService", () => {
       calibrated: true,
       manual_review_recommended: true,
       grad_cam_available: true,
-      uncertainty_reason: null,
       measurement_available: false,
     }, fetchMock);
 
     expect(result).toMatchObject({ ok: true, source: "offline_faq", category: "calibration" });
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(request).toEqual({ question: "Explain confidence", language: "en", purpose: "result_summary", predicted_class: "meningioma", model_version: "bdneuro-v7-resnet50-head-only-exp005", model_confidence_score: 0.8259, calibrated: true, manual_review_recommended: true, grad_cam_available: true, uncertainty_reason: null, measurement_available: false });
+    expect(request).toEqual({ question: "Explain confidence", language: "en", purpose: "result_summary", predicted_class: "meningioma", model_version: "bdneuro-v7-resnet50-head-only-exp005", model_confidence_score: 0.8259, calibrated: true, manual_review_recommended: true, grad_cam_available: true, measurement_available: false });
     expect(JSON.stringify(request)).not.toMatch(/file(name)?|scan_id|preview|grad_cam_png|data_url|storage|account|email|token|signed/i);
+  });
+
+  it("strips result data from questions and private fields from summaries", async () => {
+    vi.stubEnv("VITE_INFERENCE_API_BASE_URL", "https://inference.example");
+    const send = vi.fn().mockImplementation(async () => Response.json({}));
+    const input = {
+      question: "स्कोर क्या है?", language: "hi", predicted_class: "glioma",
+      model_version: "neuroinsight-ai-v3.2", combined_finding: "glioma", outline_uncertain: true,
+      filename: "private", scan_id: "private", mask_png_base64: "private",
+      analysis_receipt: "private", uncertainty_reason: "private", email: "private",
+    } as const;
+    await askResearchExplanation({ ...input, purpose: "question" }, send);
+    await askResearchExplanation({ ...input, purpose: "result_summary" }, send);
+    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({
+      question: input.question, language: "hi", purpose: "question",
+    });
+    expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({
+      question: input.question, language: "hi", purpose: "result_summary",
+      predicted_class: "glioma", model_version: "neuroinsight-ai-v3.2",
+      combined_finding: "glioma", outline_uncertain: true,
+    });
   });
 
   it("rejects an incomplete assistant response rather than displaying unvalidated provider content", async () => {

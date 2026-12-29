@@ -46,8 +46,9 @@ Key fields:
 
 Request (`ChatRequest`, `extra=forbid`):
 - `question` (1–600 chars), `language` (`en` | `hi`), `purpose` (`question` | `result_summary`)
-- `predicted_class`, `model_version`, `combined_finding`, `outline_available`, `outline_uncertain`
-- `model_confidence_score`, `calibrated`, `manual_review_recommended`, `grad_cam_available`, `uncertainty_reason`, `measurement_available`
+- For `question` (default), the dashboard sends no scan context. The provider receives no result fields.
+- For `result_summary`, the dashboard may include `predicted_class`, `model_version`, `model_confidence_score`, `calibrated`, `manual_review_recommended`, `grad_cam_available` and `measurement_available` (always false). Only v3.2 adds `combined_finding`, `outline_available` and `outline_uncertain` to provider context.
+- The API accepts `uncertainty_reason` for compatibility. The browser omits it and the provider prompt excludes it. The question itself can reach the provider. Do not enter personal information.
 
 Response (`ChatResponse`):
 - `answer` (1–1200 chars), `source` (`offline_faq` | `openai` | `gemini` | `groq`), `category`, `medical_advice_refused`, `manual_review_reminder`, `disclaimer_required`, `safety_notice`

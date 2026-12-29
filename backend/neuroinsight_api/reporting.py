@@ -35,18 +35,18 @@ _HI_STRINGS = {
     "calibration": "कैलिब्रेशन स्थिति",
     "calibrated": "कैलिब्रेटेड",
     "not_calibrated": "कैलिब्रेटेड नहीं / उपलब्ध नहीं",
-    "uncertainty": "अनिश्चितता स्थिति",
+    "uncertainty": "अनिश्चितता की स्थिति",
     "manual_review": "मैन्युअल समीक्षा",
     "recommended": "सुझाई गई",
     "not_flagged": "चिह्नित नहीं",
     "model_version": "मॉडल संस्करण",
     "manifest_id": "मॉडल बिल्ड ID (व्युत्पन्न)",
     "preprocessing_version": "प्रीप्रोसेसिंग बिल्ड (व्युत्पन्न)",
-    "class_scores": "चार-वर्ग स्कोर (अंशांकित, मसौदा)",
+    "class_scores": "चारों वर्गों के कैलिब्रेट किए गए स्कोर",
     "processing": "प्रोसेसिंग समय",
     "combined": "संयुक्त निष्कर्ष",
     "outline_uncertain": "2D रूपरेखा अनिश्चित",
-    "review_reasons": "समीक्षा कारण",
+    "review_reasons": "समीक्षा के कारण",
     "outline_pixels": "रूपरेखा क्षेत्र (पिक्सल)",
     "outline_image_pct": "रूपरेखा का प्रतिशत (पूरी इमेज)",
     "outline_brain_pct": "रूपरेखा का प्रतिशत (अनुमानित मस्तिष्क क्षेत्र)",
@@ -54,15 +54,15 @@ _HI_STRINGS = {
     "measurement": "माप",
     "measurement_kind": "प्रकार",
     "measurement_value": "मान",
-    "pixel_count": "पिक्सल संख्या",
-    "voxel_count": "वॉक्सल संख्या",
-    "occupancy": "अधिभोग",
+    "pixel_count": "पिक्सल की संख्या",
+    "voxel_count": "वॉक्सल की संख्या",
+    "occupancy": "क्षेत्र का प्रतिशत",
     "metadata_confirmed": "मेटाडेटा की पुष्टि",
     "limitation": "सीमा",
     "warnings": "चेतावनियाँ और तकनीकी सीमाएँ",
     "warnings_note": "(सिस्टम की चेतावनियाँ अंग्रेज़ी में दी गई हैं)",
     "gradcam": "Grad-CAM = क्लासिफ़ायर का गुणात्मक दृश्य",
-    "legend_overlay": "सफ़ेद क्षेत्र = इस स्लाइस में मॉडल द्वारा अनुमानित सेगमेंटेशन क्षेत्र (2D बाइनरी मास्क, काली पृष्ठभूमि पर; भौतिक आकार नहीं)।",
+    "legend_overlay": "काली पृष्ठभूमि पर सफ़ेद हिस्सा इस स्लाइस के लिए मॉडल का अनुमान है। यह 2D बाइनरी मास्क है। इससे वास्तविक आकार नहीं मापा जा सकता।",
     "gradcam_text": "Grad-CAM दिखाता है कि क्लासिफ़ायर के निर्णय में कौन से क्षेत्र प्रभावी थे। यह एक मोटा क्लासिफ़ायर-विशेषता मानचित्र है, सटीक ट्यूमर सीमा नहीं और न ही चिकित्सकीय रूप से सही तर्क का प्रमाण।",
     "outline": "अनुमानित 2D बाइनरी रूपरेखा",
     "outline_text": "प्रायोगिक 2D रूपरेखा, स्रोत इमेज के निर्देशांकों में। कोई भौतिक माप या आयतन नहीं।",
@@ -77,7 +77,7 @@ _HI_STRINGS = {
         "glioma": "ग्लायोमा",
         "meningioma": "मेनिंजियोमा",
         "pituitary": "पिट्यूटरी",
-        "no_tumor": "कोई ट्यूमर नहीं पाया गया",
+        "no_tumor": "ट्यूमर नहीं",
         "possible_tumor (type unclear)": "संभावित ट्यूमर - प्रकार अस्पष्ट",
     },
 }
@@ -160,8 +160,15 @@ def _safe_text(value: object | None, unavailable: str = "Unavailable") -> str:
     return unavailable if value is None or value == "" else str(value)
 
 
+class _HindiDraftPDF(FPDF):
+    def footer(self) -> None:
+        self.set_y(-12)
+        self.set_font(HINDI_FONT_FAMILY, "", 9)
+        self.cell(0, 5, f"मसौदा / Draft  ·  केवल शोध के लिए  ·  {self.page_no()}", align="C")
+
+
 def _new_pdf(locale: ReportLocale) -> tuple[FPDF, str]:
-    pdf = FPDF(unit="mm", format="A4")
+    pdf = (_HindiDraftPDF if locale == "hi" else FPDF)(unit="mm", format="A4")
     pdf.set_compression(False)
     pdf.set_auto_page_break(auto=True, margin=14)
     if locale == "hi":
@@ -217,6 +224,8 @@ def build_report(
     if analysis.finding:
         finding = analysis.finding
         combined = text["class_names"].get(finding.final_label, finding.final_label.capitalize())
+        if locale == "hi" and finding.final_label == "no_tumor":
+            combined = "मॉडल को इस स्लाइस में ट्यूमर नहीं दिखा। इससे ट्यूमर की संभावना खारिज नहीं होती।"
         rows = [
             (text["combined"], combined),
             (text["outline_uncertain"], yes_no(finding.mask_uncertain)),
@@ -240,6 +249,7 @@ def build_report(
     pdf.set_font(family, "B", 12)
     pdf.cell(0, 8, text["measurement"], new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     measure = analysis.measurement
+    occupancy = unavailable if measure.occupancy_percent is None else f"{measure.occupancy_percent}%"
     pdf.set_x(pdf.l_margin)
     pdf.set_font(family, "", 9)
     pdf.multi_cell(
@@ -248,7 +258,7 @@ def build_report(
         f"{text['measurement_kind']}: {measure.kind}. {text['measurement_value']}: {_safe_text(measure.value, unavailable)} "
         f"{_safe_text(measure.unit, '')}. {text['pixel_count']}: {_safe_text(measure.pixel_count, unavailable)}. "
         f"{text['voxel_count']}: {_safe_text(measure.voxel_count, unavailable)}. "
-        f"{text['occupancy']}: {_safe_text(measure.occupancy_percent, unavailable)}%. "
+        f"{text['occupancy']}: {occupancy}. "
         f"{text['metadata_confirmed']}: {yes_no(measure.metadata_confirmed)}. "
         f"{text['limitation']}: {measure.limitation}",
     )

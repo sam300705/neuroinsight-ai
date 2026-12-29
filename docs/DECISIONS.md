@@ -39,6 +39,6 @@ Each entry: decision, status, owner, source. "Open" means not yet decided.
 
 ## Implementation notes for the research dashboard
 
-- **D13 and Q3.** The current chat client sends the question, language and purpose with available derived fields for class, confidence, calibration, model version, combined finding, review, uncertainty, outline, Grad-CAM and measurement availability. It does not attach pixels, filenames, scan IDs or account records. Free text still needs care. Keep personal information out of questions. Approval for changes to the context fields remains open. See `client/src/components/ChatPanel.tsx`.
+- **D13 and Q3 (decided).** Ordinary questions send only the question, language and purpose. “Explain this result” opts into a single summary with selected derived fields. The client and provider boundary both exclude free-text uncertainty reasons. Keep review and uncertainty flags, exclude identifiers, files, raw scores by class, images and receipts. User text may reach a provider, so the UI warns against including personal information. See [chat fields](API_CONTRACT.md#post-apiv1chat).
 - **D24.** The public research pipeline is v3.2. The historical EXP-005 threshold and evaluation figures apply only to that archived experiment. See [C11](API_CONTRACT.md) and [deployment evidence](PRODUCTION_READINESS.md).
 - **D26.** No fluent reviewer has been confirmed. Hindi PDF output remains Draft.
