@@ -160,6 +160,13 @@ def _safe_text(value: object | None, unavailable: str = "Unavailable") -> str:
     return unavailable if value is None or value == "" else str(value)
 
 
+def _format_number(value: object | None, places: int) -> object | None:
+    """Round floats for display; other values pass through unchanged."""
+    if isinstance(value, float):
+        return f"{value:.{places}f}"
+    return value
+
+
 def _new_pdf(locale: ReportLocale) -> tuple[FPDF, str]:
     pdf = FPDF(unit="mm", format="A4")
     pdf.set_compression(False)
@@ -203,7 +210,7 @@ def build_report(
         (text["mode"], analysis.mode.value),
         (text["status"], analysis.status),
         (text["predicted_class"], analysis.predicted_class),
-        (text["model_score"] if analysis.finding else text["model_score_plain"], analysis.model_confidence_score),
+        (text["model_score"] if analysis.finding else text["model_score_plain"], _format_number(analysis.model_confidence_score, 4)),
         (text["calibration"], text["calibrated"] if analysis.calibrated else text["not_calibrated"]),
         (text["uncertainty"], analysis.uncertainty_reason or (text["none"] if analysis.finding else text["unknown_value"])),
         (text["manual_review"], text["recommended"] if analysis.manual_review_recommended else text["not_flagged"]),
@@ -222,8 +229,8 @@ def build_report(
             (text["outline_uncertain"], yes_no(finding.mask_uncertain)),
             (text["review_reasons"], "; ".join(finding.review_reasons) or text["none"]),
             (text["outline_pixels"], finding.tumor_area_px),
-            (text["outline_image_pct"], finding.tumor_pct_of_image),
-            (text["outline_brain_pct"], finding.tumor_pct_of_brain),
+            (text["outline_image_pct"], _format_number(finding.tumor_pct_of_image, 2)),
+            (text["outline_brain_pct"], _format_number(finding.tumor_pct_of_brain, 2)),
             (text["class_scores"], "; ".join(f"{text['class_names'].get(k, k)} {v:.4f}" for k, v in finding.class_scores.items()) if finding.class_scores else None),
         ] + rows
 
@@ -248,7 +255,7 @@ def build_report(
         f"{text['measurement_kind']}: {measure.kind}. {text['measurement_value']}: {_safe_text(measure.value, unavailable)} "
         f"{_safe_text(measure.unit, '')}. {text['pixel_count']}: {_safe_text(measure.pixel_count, unavailable)}. "
         f"{text['voxel_count']}: {_safe_text(measure.voxel_count, unavailable)}. "
-        f"{text['occupancy']}: {_safe_text(measure.occupancy_percent, unavailable)}%. "
+        f"{text['occupancy']}: {_safe_text(_format_number(measure.occupancy_percent, 2), unavailable)}%. "
         f"{text['metadata_confirmed']}: {yes_no(measure.metadata_confirmed)}. "
         f"{text['limitation']}: {measure.limitation}",
     )
