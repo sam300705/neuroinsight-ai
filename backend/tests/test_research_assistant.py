@@ -72,16 +72,20 @@ def gemini_rest_success_response(text: str | None = None) -> dict[str, object]:
 
 
 def test_context_is_deidentified_and_excludes_files_users_and_scan_identifiers():
-    context = deidentified_context(ChatRequest(question="What does confidence mean?", predicted_class="glioma", model_confidence_score=0.7))
+    request = ChatRequest(
+        question="What does confidence mean?", predicted_class="glioma",
+        model_confidence_score=0.7, uncertainty_reason="private text",
+    )
+    assert deidentified_context(request) == {"purpose": "question"}
+    context = deidentified_context(request.model_copy(update={"purpose": "result_summary"}))
     assert context == {
-        "purpose": "question",
+        "purpose": "result_summary",
         "predicted_class": "glioma",
         "model_version": None,
         "model_confidence_score": 0.7,
         "calibrated": False,
         "manual_review_recommended": True,
         "grad_cam_available": False,
-        "uncertainty_reason": None,
         "measurement_available": False,
     }
     assert not ({"file_name", "filename", "scan_id", "user_id", "email", "storage_key", "raw_image", "signed_url", "token"} & set(context))

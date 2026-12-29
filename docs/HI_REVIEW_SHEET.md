@@ -4,11 +4,17 @@ Purpose: a fluent Hindi reviewer checks every Hindi string that appears in the P
 
 How to review: fill the last two columns. Mark **Approved** if the Hindi is correct and natural. Otherwise write the correction in **Reviewer correction**. Do not change class names (glioma, meningioma, pituitary, no_tumor) or technical terms such as "Grad-CAM", "DICE" or "mm" unless the reviewer has a standard term to use.
 
+## Review status
+
+Human review is pending. Synthetic English and Hindi reports were used for layout checks. Compare the combined finding with the separate class scores, verify that a negative prediction cannot be read as medical clearance and check that the second page retains the Draft label. Record any mistranslation and recheck the rendered output after changes.
+
+Reviewer name: ______  Date: ______  Revision: ______  Decision: ______
+
 ## A. PDF report labels (reporting.py)
 
 | Key | English | Hindi (draft) | Approved | Reviewer correction |
 |---|---|---|---|---|
-| `title` | NeuroInsight AI Research Report | NeuroInsight AI शोध रिपोर्ट |  |  |
+| `title` | NeuroInsight AI Research Report | NeuroInsight AI शोध रिपोर्ट (मसौदा / Draft) |  |  |
 | `academic` | Academic and research use only. This system is not a medical diagnosis and must not replace a qualified radiologist. | केवल शैक्षणिक और शोध उपयोग के लिए। यह प्रणाली चिकित्सीय निदान नहीं है और योग्य रेडियोलॉजिस्ट का स्थान नहीं ले सकती। |  |  |
 | `generated` | Timestamp (UTC) | समय (UTC) |  |  |
 | `scan_id` | Scan UUID | स्कैन UUID |  |  |
@@ -20,18 +26,18 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `calibration` | Calibration status | कैलिब्रेशन स्थिति |  |  |
 | `calibrated` | Calibrated | कैलिब्रेटेड |  |  |
 | `not_calibrated` | Not calibrated / unavailable | कैलिब्रेटेड नहीं / उपलब्ध नहीं |  |  |
-| `uncertainty` | Uncertainty status | अनिश्चितता स्थिति |  |  |
+| `uncertainty` | Uncertainty status | अनिश्चितता की स्थिति |  |  |
 | `manual_review` | Manual review | मैन्युअल समीक्षा |  |  |
 | `recommended` | Recommended | सुझाई गई |  |  |
 | `not_flagged` | Not flagged | चिह्नित नहीं |  |  |
 | `model_version` | Model version | मॉडल संस्करण |  |  |
-| `manifest_id` | Model manifest ID | मॉडल मेनिफेस्ट ID |  |  |
-| `preprocessing_version` | Preprocessing version | प्रीप्रोसेसिंग संस्करण |  |  |
-| `class_scores` | Four-class scores (calibrated) | चार-वर्ग स्कोर (अंशांकित, मसौदा) |  |  |
+| `manifest_id` | Model build ID (derived from pinned source digest) | मॉडल बिल्ड ID (व्युत्पन्न) |  |  |
+| `preprocessing_version` | Preprocessing build (derived from pinned source digest) | प्रीप्रोसेसिंग बिल्ड (व्युत्पन्न) |  |  |
+| `class_scores` | Four-class scores (calibrated) | चारों वर्गों के कैलिब्रेट किए गए स्कोर |  |  |
 | `processing` | Processing time | प्रोसेसिंग समय |  |  |
 | `combined` | Combined finding | संयुक्त निष्कर्ष |  |  |
 | `outline_uncertain` | 2D outline uncertain | 2D रूपरेखा अनिश्चित |  |  |
-| `review_reasons` | Review reasons | समीक्षा कारण |  |  |
+| `review_reasons` | Review reasons | समीक्षा के कारण |  |  |
 | `outline_pixels` | Outline area in pixels | रूपरेखा क्षेत्र (पिक्सल) |  |  |
 | `outline_image_pct` | Outline percentage of whole image | रूपरेखा का प्रतिशत (पूरी इमेज) |  |  |
 | `outline_brain_pct` | Outline percentage of estimated brain region | रूपरेखा का प्रतिशत (अनुमानित मस्तिष्क क्षेत्र) |  |  |
@@ -39,15 +45,15 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `measurement` | Measurement | माप |  |  |
 | `measurement_kind` | Kind | प्रकार |  |  |
 | `measurement_value` | Value | मान |  |  |
-| `pixel_count` | Pixel count | पिक्सल संख्या |  |  |
-| `voxel_count` | Voxel count | वॉक्सल संख्या |  |  |
-| `occupancy` | Occupancy | अधिभोग |  |  |
+| `pixel_count` | Pixel count | पिक्सल की संख्या |  |  |
+| `voxel_count` | Voxel count | वॉक्सल की संख्या |  |  |
+| `occupancy` | Occupancy | क्षेत्र का प्रतिशत |  |  |
 | `metadata_confirmed` | Metadata confirmed | मेटाडेटा की पुष्टि |  |  |
 | `limitation` | Limitation | सीमा |  |  |
 | `warnings` | Warnings and technical limitations | चेतावनियाँ और तकनीकी सीमाएँ |  |  |
 | `warnings_note` |  | (सिस्टम की चेतावनियाँ अंग्रेज़ी में दी गई हैं) |  |  |
 | `gradcam` | Grad-CAM = qualitative classifier visualization | Grad-CAM = क्लासिफ़ायर का गुणात्मक दृश्य |  |  |
-| `legend_overlay` | White region = model-predicted segmentation region in this slice (2D binary mask on black; not a physical size). | सफ़ेद क्षेत्र = इस स्लाइस में मॉडल द्वारा अनुमानित सेगमेंटेशन क्षेत्र (2D बाइनरी मास्क, काली पृष्ठभूमि पर; भौतिक आकार नहीं)। |  |  |
+| `legend_overlay` | White region = model-predicted segmentation region in this slice (2D binary mask on black; not a physical size). | काली पृष्ठभूमि पर सफ़ेद हिस्सा इस स्लाइस के लिए मॉडल का अनुमान है। यह 2D बाइनरी मास्क है। इससे वास्तविक आकार नहीं मापा जा सकता। |  |  |
 | `gradcam_text` | Grad-CAM shows regions that influenced the classifier. It is a coarse classifier-attribution map, not an exact tumor boundary and not proof of medically correct reasoning. | Grad-CAM दिखाता है कि क्लासिफ़ायर के निर्णय में कौन से क्षेत्र प्रभावी थे। यह एक मोटा क्लासिफ़ायर-विशेषता मानचित्र है, सटीक ट्यूमर सीमा नहीं और न ही चिकित्सकीय रूप से सही तर्क का प्रमाण। |  |  |
 | `outline` | Predicted 2D binary outline | अनुमानित 2D बाइनरी रूपरेखा |  |  |
 | `outline_text` | Experimental 2D outline in source-image coordinates. No physical measurement or volume. | प्रायोगिक 2D रूपरेखा, स्रोत इमेज के निर्देशांकों में। कोई भौतिक माप या आयतन नहीं। |  |  |
@@ -58,7 +64,13 @@ How to review: fill the last two columns. Mark **Approved** if the Hindi is corr
 | `none` | None | कोई नहीं |  |  |
 | `glioma_scope` | Segmentation is limited to compatible glioma-focused volumetric inputs. It is not validated for meningioma, pituitary tumors, or standalone 2D images. | सेगमेंटेशन केवल अनुकूल ग्लायोमा-केंद्रित वॉल्यूमेट्रिक इनपुट तक सीमित है। मेनिंजियोमा, पिट्यूटरी ट्यूमर या स्वतंत्र 2D इमेज के लिए यह मान्य नहीं है। |  |  |
 | `grad_cam_scope` | Grad-CAM | Grad-CAM |  |  |
-| `class_names` | {'possible_tumor (type unclear)': 'Possible tumor - type unclear', 'no_tumor': 'No tumor detected'} | {'glioma': 'ग्लायोमा', 'meningioma': 'मेनिंजियोमा', 'pituitary': 'पिट्यूटरी', 'no_tumor': 'कोई ट्यूमर नहीं पाया गया', 'possible_tumor (type unclear)': 'संभावित ट्यूमर - प्रकार अस्पष्ट'} |  |  |
+| `class_names.glioma` | Glioma | ग्लायोमा |  |  |
+| `class_names.meningioma` | Meningioma | मेनिंजियोमा |  |  |
+| `class_names.pituitary` | Pituitary | पिट्यूटरी |  |  |
+| `class_names.no_tumor` | No tumor detected | ट्यूमर नहीं |  |  |
+| `class_names.possible_tumor (type unclear)` | Possible tumor - type unclear | संभावित ट्यूमर - प्रकार अस्पष्ट |  |  |
+| `combined.no_tumor` | No tumor detected | मॉडल को इस स्लाइस में ट्यूमर नहीं दिखा। इससे ट्यूमर की संभावना खारिज नहीं होती। |  |  |
+| `footer` | Draft · Research only · page number | मसौदा / Draft · केवल शोध के लिए · पृष्ठ संख्या |  |  |
 
 ## B. Chatbot knowledge base (knowledge_base.py)
 

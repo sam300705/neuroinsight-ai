@@ -85,22 +85,27 @@ export type InferenceValidationResult =
   | { ok: true; response: InferenceAnalysisResponse }
   | { ok: false; message: string };
 
-export type ResearchExplanationRequest = {
-  question: string;
-  language: "en" | "hi";
-  purpose?: "question" | "result_summary";
-  predicted_class?: InferenceAnalysisResponse["predicted_class"];
-  model_version?: "bdneuro-v7-resnet50-head-only-exp005" | "neuroinsight-ai-v3.2";
-  combined_finding?: V32Finding["final_label"];
-  outline_available?: boolean;
-  outline_uncertain?: boolean;
-  model_confidence_score?: number | null;
-  calibrated?: boolean;
-  manual_review_recommended?: boolean;
-  grad_cam_available?: boolean;
-  uncertainty_reason?: string | null;
-  measurement_available?: false;
-};
+// Parse before serializing: TypeScript alone cannot strip extra keys at runtime.
+const chatQuestion = z.object({
+  question: z.string().trim().min(1).max(600),
+  language: z.enum(["en", "hi"]),
+  purpose: z.literal("question").optional(),
+});
+const chatSummary = chatQuestion.extend({
+  purpose: z.literal("result_summary"),
+  predicted_class: analysisResponseSchema.shape.predicted_class,
+  model_version: z.enum(["bdneuro-v7-resnet50-head-only-exp005", "neuroinsight-ai-v3.2"]).optional(),
+  combined_finding: v32FindingSchema.shape.final_label.optional(),
+  outline_available: z.boolean().optional(),
+  outline_uncertain: z.boolean().optional(),
+  model_confidence_score: analysisResponseSchema.shape.model_confidence_score,
+  calibrated: z.boolean().optional(),
+  manual_review_recommended: z.boolean().optional(),
+  grad_cam_available: z.boolean().optional(),
+  measurement_available: z.literal(false).optional(),
+});
+const chatRequest = z.union([chatQuestion, chatSummary]);
+export type ResearchExplanationRequest = z.infer<typeof chatRequest>;
 
 export type ResearchExplanationResult =
   | { ok: true; answer: string; source: "offline_faq" | "openai" | "gemini" | "groq"; category: string; medical_advice_refused: boolean; manual_review_reminder: boolean; disclaimer_required: boolean }
@@ -273,7 +278,7 @@ export async function askResearchExplanation(
     const response = await fetchWithTimeout(fetchImpl, `${baseUrl}/api/v1/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify(chatRequest.parse(request)),
     }, timeoutMs);
     const payload: unknown = await response.json().catch(() => null);
     if (response.status === 429) return rateLimitError(response);

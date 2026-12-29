@@ -88,3 +88,13 @@ def test_hindi_report_gradcam_and_legend_are_present(monkeypatch):
     pdf = build_report(_analysis(), locale="hi", grad_cam_png=_png(90), segmentation_png=_png(200))
     assert pdf.startswith(b"%PDF")
     assert len(PdfReader(_bytes_io(pdf)).pages) >= 3
+
+
+def test_hindi_draft_mark_survives_on_separate_mask_page(monkeypatch):
+    from test_report_layout import _png
+
+    monkeypatch.setenv("REPORT_FONT_HI", str(FONT))
+    pdf = build_report(_analysis(), segmentation_png=_png(200, 200), locale="hi")
+    pages = PdfReader(_bytes_io(pdf)).pages
+    assert len(pages) >= 2
+    assert all("Draft" in page.extract_text() for page in pages)

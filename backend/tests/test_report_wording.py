@@ -78,3 +78,24 @@ def test_unavailable_result_keeps_unavailable_wording(monkeypatch):
     rows = _rows(monkeypatch, _analysis(with_finding=False, review_reasons=[]))
 
     assert any(text == "Uncertainty status: Unavailable" for text in rows)
+
+
+def test_hindi_negative_prediction_preserves_uncertainty(monkeypatch):
+    from test_bilingual_report import FONT
+
+    monkeypatch.setenv("REPORT_FONT_HI", str(FONT))
+    analysis = _analysis(with_finding=True, review_reasons=[])
+    analysis.finding.final_label = "no_tumor"
+    analysis.finding.tumor_detected = False
+    analysis.predicted_class = "no_tumor"
+    captured = []
+    original = FPDF.multi_cell
+
+    def capture(self, *args, **kwargs):
+        captured.append(str(args[-1]))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(FPDF, "multi_cell", capture)
+    build_report(analysis, locale="hi")
+    assert any("ट्यूमर की संभावना खारिज नहीं होती" in row for row in captured)
+    assert all("उपलब्ध नहीं%" not in row for row in captured)

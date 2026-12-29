@@ -112,6 +112,8 @@ provider_circuit_breaker = ProviderCircuitBreaker()
 
 def deidentified_context(request: ChatRequest) -> dict[str, Any]:
     """Return the only derived fields eligible for an optional provider request."""
+    if request.purpose != "result_summary":
+        return {"purpose": request.purpose}
     context = {
         "purpose": request.purpose,
         "predicted_class": request.predicted_class,
@@ -120,7 +122,6 @@ def deidentified_context(request: ChatRequest) -> dict[str, Any]:
         "calibrated": request.calibrated,
         "manual_review_recommended": request.manual_review_recommended,
         "grad_cam_available": request.grad_cam_available,
-        "uncertainty_reason": request.uncertainty_reason,
         "measurement_available": False,
     }
     if request.model_version == "neuroinsight-ai-v3.2":
