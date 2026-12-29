@@ -1,4 +1,4 @@
- # Known limitations — NeuroInsight AI backend
+ # Known limitations - NeuroInsight AI backend
 
 Research prototype only. Not a medical device. Not clinically validated. Not for diagnosis or treatment.
 
@@ -18,7 +18,7 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 
 10. **Upload checks are structural, not an MRI detector.** The "MRI plausibility" screen (chromatic fraction, background, intensity range) is a heuristic. It can reject valid scans and can accept some non-MRI images.
 11. **Accepted formats:** PNG and JPEG for classification. NIfTI is parsed by the validator, but no segmentation model is wired, so `/segment` returns unavailable.
-12. **Size limit is 50 MB** (blueprint suggests 10–15 MB). Still to confirm with the deployment and frontend (decision S1).
+12. **Size limit is 50 MB** (blueprint suggests 10-15 MB). Still to confirm with the deployment and frontend (decision S1).
 
 ## Platform and runtime
 
@@ -68,9 +68,25 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 
 ## Classifier and segmentation limitations (v3.2 deployment)
 
-### Curated 20-image check is not an accuracy figure
-- The 20 curated images give 15 matches and 5 documented classifier errors. This is a prediction-consistency check, not accuracy, and must not be cited as accuracy.
-- Errors in this set: 00004, 00229, 00276, 00280, 00394 (classifier output differs from the filename label).
+### Reported test-set results (with caveats)
+- Classifier accuracy 0.9820 and macro-F1 0.9813 (18 errors out of 1,000 slices) on the BRISC 2025 test split. Source: classification notebook run started 2026-10-02; the integration notebook rerun reproduces it. Model: EfficientNetV2-S, folds 0-2, 4-view TTA, temperature 0.605.
+- Segmentation Dice 0.8669 (reported, segmentation training notebook); integration rerun 0.8668.
+- The same test set was reused during development, including the uncertainty threshold below. These are image-level results, not external, patient-independent or clinical validation.
+- By plane, correct predictions: axial 390/398, coronal 300/305, sagittal 292/297. All five tumors missed after fusion are axial.
+
+### Input plane
+- The model was trained on axial, coronal and sagittal slices. The backend does not check the plane. Earlier statements that the model is "axial only" are withdrawn.
+- Do not describe the input as contrast-enhanced unless the dataset documentation supports it.
+
+### Dataset and model lines
+- v3.2 is trained and tested on BRISC 2025.
+- EXP-005 (accuracy 0.8099, macro-F1 0.8080, fixed split, image-level) is documented in MODEL_CARD, TEST_REPORT and PUBLIC_HANDOVER as the Mode A model line. It is a separate model line from the v3.2 model served by this backend. Its data source and split are being confirmed. Do not cite it as v3.2 performance.
+- The Mendeley classification audit records (DOI 10.17632/zwr4ntf94j.1, 12,064 images) describe a different dataset and are not evidence for v3.2.
+- SEGMENTATION_DATA_AND_EXPERIMENT.md describes a separate 128x128 CPU experiment (whole tumor, eight axial slices per case). It is not the v3.2 segmenter.
+
+### Thresholds derived from the test split
+- The mask-uncertainty threshold 0.2564 is the 90th percentile of uncertainty over the 1,000 BRISC test slices. It is used as a descriptive caution flag only (mask_uncertain). It was not tuned for accuracy, but it is test-derived. This is an exception to the no-tuning-on-test rule.
+- The low-confidence threshold 0.90 was chosen from the ensemble OOF reliability table, not from the test set. It is provisional.
 
 ### Misses the system does not flag
 - Three high-confidence classifier errors are not sent to review: 00229 (glioma predicted as meningioma, confidence 0.9977), 00276 (meningioma predicted as no_tumor, 0.9486), and 00394 (meningioma predicted as glioma, 0.9961). needs_review is False for all three.
@@ -80,15 +96,12 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 ### Low-confidence errors that are flagged
 - 00004 (glioma predicted as pituitary, confidence 0.7186) and 00280 (meningioma predicted as no_tumor, confidence 0.5647) are flagged for review. The flag is for review only, not a correction.
 
-### Thresholds derived from the test split
-- The mask-uncertainty threshold 0.2564 is the 90th percentile of uncertainty over the 1,000 BRISC test slices. It is used as a descriptive caution flag only (mask_uncertain). It was not tuned for accuracy, but it is test-derived and must be described that way.
-- The low-confidence threshold 0.90 was chosen from the ensemble OOF reliability table, not from the test set. It is provisional.
-
-### Accuracy figures not yet cited
-- Test-set accuracy figures are not cited in this document until the ML owner confirms the split, model configuration and run date. Until then, the repo's documented held-out value (0.8099, EXP-005) is the only figure in repo docs, and it must be reconciled before any release note.
-
 ### Segmentation version
-- Training and fixture masks were produced with segmentation_models_pytorch 0.5.0 (manuscript) or 0.6.0 (Kaggle run). The backend pins 0.6.0. Mask parity at 0.6.0 is pending; if it fails, the pin changes to 0.5.0.
+- Parity check on 00004, 00229 and 00394 passes with segmentation_models_pytorch 0.6.0 (WSL, CPU-only, 29 Dec 2026). Mask is identical and class-score differences are below 1e-7. The backend pin stays 0.6.0.
+- The claim that the integration run printed 0.6.0 is withdrawn. The integration run did not print a version.
+
+### Golden fixtures (E5 open)
+- Full outputs exist for 3 of 10 candidate images: 00004, 00229 and 00394. Full outputs for 00001, 00007, 00257, 00276, 00280, 00561 and 00701 have been requested from the ML owner. Until they arrive, only CSV values are checked for those seven. The blueprint's 10-fixture requirement is open.
 
 ### Research prototype
 - Research prototype only. Not a medical device, not clinically validated, not for clinical use.
