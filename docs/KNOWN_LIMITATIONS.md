@@ -100,8 +100,8 @@ PR #26 (`feature/backend-v32-integration`) is merged into `main` (`37aa086`). Th
 - Parity check on 00004, 00229 and 00394 passes with segmentation_models_pytorch 0.6.0 (WSL, CPU-only, 29 Dec 2026). Mask is identical and class-score differences are below 1e-7. The backend pin stays 0.6.0.
 - The claim that the integration run printed 0.6.0 is withdrawn. The integration run did not print a version.
 
-### Golden fixtures (E5 open)
-- Full outputs exist for 3 of 10 candidate images: 00004, 00229 and 00394. Full outputs for 00001, 00007, 00257, 00276, 00280, 00561 and 00701 have been requested from the ML owner. Until they arrive, only CSV values are checked for those seven. The blueprint's 10-fixture requirement is open.
+### Golden fixtures (E5: all 10 outputs in, ML owner confirmation pending)
+- Full outputs exist for all 10 candidate images: 00001, 00004, 00007, 00229, 00257, 00276, 00280, 00394, 00561 and 00701. The seven newer sets were supplied by the ML owner on 29 December 2026. Parity on the pinned runtime (SMP 0.6.0, WSL CPU) passes for all 10 with zero mask pixel mismatches. The seven newer JSON files record SMP 0.5.0 as the environment label, and the three earlier references carry the same label. The ML owner is asked to confirm that this is a labelling difference only.
 
 ### Research prototype
 - Research prototype only. Not a medical device, not clinically validated, not for clinical use.

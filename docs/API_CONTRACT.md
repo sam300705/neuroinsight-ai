@@ -128,7 +128,7 @@ Component statuses (`available`, `empty`, `not_run`, `failed`) and the top-level
 | C6 | NIfTI input | Validator accepts NIfTI, no model | JPEG/PNG only until end-to-end tested | Backend | Disable NIfTI in `/analyze` and `/segment` until tested, or document it as unavailable |
 | C7 | Area label | `measurement.kind = relative_area`, unit `percent` | "relative 2D slice area" only | Backend | Confirm all UI and PDF strings use this label |
 | C8 | Status values | `complete`, `low_confidence`, `unavailable` emitted; `incompatible` listed but not emitted | Decided 20 Dec (D19): no `analysis_failed` | Backend | Closed. Component failures map to `unavailable` |
-| C9 | Model manifest | Most values known (see Part D). Open: reference fixtures (E5) and the signed manifest file | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Finish Part D. Reference fixtures stay BLOCKED until the minimum in Part D is met |
+| C9 | Model manifest | Most values known (see Part D). Open: reference fixtures (E5) and the signed manifest file | `manifest_id`, class order, preprocessing version, TTA, temperature, thresholds, test fixtures | ML owner + Backend | Finish Part D. Reference fixtures: Part D minimum met (10 of 10 full outputs, 29 Dec 2026); ML owner to confirm SMP label. Manifest stays BLOCKED on other fields |
 | C10 | Segmentation library | segmentation_models_pytorch 0.6.0 pinned; parity passes on 00004, 00229, 00394 (29 Dec 2026) | - | Backend | Closed for the pin |
 | C11 | Model line naming | Backend uses "Mode A" for v3.2. Client code describes EXP-005 as a ResNet50 head-only classifier on BDNeuro-MRI v7. The deployed public model is not confirmed | - | Frontend owner (Kumar) + ML owner | Decide labels. EXP-005 figures must not be shown as v3.2 results |
 
@@ -168,7 +168,7 @@ Values confirmed by the ML owner on 29 Dec 2026 are filled in. Values still mark
     "sha256": "BLOCKED: fill from combined per-fold hashes (hashes.csv)"
   },
   "fusion_rule_version": "r1",
-  "reference_fixtures": "BLOCKED: 3 of 10 full outputs (00004, 00229, 00394); 7 requested from ML owner",
+  "reference_fixtures": "10 of 10 full outputs (00001, 00004, 00007, 00229, 00257, 00276, 00280, 00394, 00561, 00701); Part D minimum met; parity pass on smp_version 0.6.0 (29 Dec 2026); ML owner to confirm the SMP 0.5.0 label in the reference JSON",
   "runtime": {
     "python": "3.12",
     "lockfile": "backend/uv.lock",
