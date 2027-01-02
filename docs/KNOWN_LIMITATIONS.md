@@ -47,6 +47,8 @@ Research prototype only. Not a medical device. Not clinically validated. Not for
 26. **Chatbot answers depend on the selected provider.** If the provider is unavailable, the offline FAQ answers and does not invent results.
 27. **Free-tier provider rate limits** can cause slow or failed answers. The backend returns a safe fallback.
 28. **Knowledge base sections have IDs and feed the provider prompt, but are not cited in responses yet.** The API returns no section IDs, and the offline FAQ is still keyword-based (blueprint 4.10). Hindi section text is a draft pending fluent-reviewer sign-off.
+29. **User questions can reach an external provider** (Groq, OpenAI or Gemini) when one is configured. The dashboard warns against entering personal details. Scan context is sent only with an explicit "Explain this result" summary (D35).
+30. **The refusal guard is keyword-based and has known gaps.** Twenty medical-advice and prompt-injection phrasings in English and Hindi are not caught yet, for example tumour grade, malignant or benign, "is the scan normal", biopsy, cure, chemotherapy, dose and "how long do I live". They are recorded as expected failures in `backend/tests/test_chatbot_adversarial.py`.
 
 ## Reports and receipts
 
