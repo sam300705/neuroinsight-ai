@@ -96,7 +96,7 @@ Blueprint section 6 proposes resource-style routes. Proposed, pending agreement 
 | GET | `/api/v1/predictions/{run_id}/assets/{asset_type}` | `asset_type` ∈ `original`, `mask`, `overlay`, `gradcam` (authorized) |
 | GET | `/api/v1/reports/{run_id}` | Generate or fetch report (`?language=`) |
 | GET | `/api/v1/reports/{run_id}/download` | PDF download (authenticated or short-lived signed URL) |
-| POST | `/api/v1/chat` | Run-scoped question (`run_id`, `message`, `language`) |
+| POST | `/api/v1/chat` | Question with language and purpose (`question` or `result_summary`). Not run-scoped (D40) |
 | GET | `/api/v1/predictions` | History list (stretch UI) |
 
 Target error body (blueprint section 6):
