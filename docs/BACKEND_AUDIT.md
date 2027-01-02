@@ -33,9 +33,9 @@ Basis: repository docs, verified test runs (to 29 December 2026), the Azure hand
 | Review and fusion (OR rule, versioned config) | Golden tests; per-run log line |
 | Relative 2D area | Implemented; denominator caveat in KNOWN_LIMITATIONS 4 |
 | Bilingual PDF (English primary, Hindi Draft) | Tests; Draft footer on every Hindi page |
-| Chatbot: Groq (`openai/gpt-oss-120b`) with OpenAI and Gemini adapters, offline fallback, 1200-token cap | Azure smoke check (ML and handover notes); D35 privacy rule |
+| Chatbot: Groq (`openai/gpt-oss-120b`) with OpenAI and Gemini adapters, offline fallback, 1200-token cap | Kumar's handover (30 December 2026) reports the chat privacy smoke check passed; D35 privacy rule |
 | Rate limits: 20/min public, 10/min chat | Tests, including an end-to-end 429 case |
-| `/ready`: 200 with worker, 503 without | Fresh clone check (20 December 2026 and later) |
+| `/ready`: 200 with worker, 503 without | 200 with worker verified on WSL (2 January 2027); 503 without worker verified on a fresh clone (29 December 2026) |
 | Azure deployment | Kumar's report, 30 December 2026 (not independently verified) |
 
 ## 3. Broken or incomplete
