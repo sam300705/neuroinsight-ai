@@ -36,11 +36,8 @@ Each entry: decision, status, owner, source. "Open" means not yet decided.
 | D29 | Hindi and English PDFs are generated with fpdf2 and HarfBuzz shaping. The blueprint's WeasyPrint is not used | Decided 18 Dec 2026 | Harsh | `reporting.py`; D12 |
 | D30 | Upload image checks: at least 96 px on the short edge, at most 4 megapixels, MIME and file-signature checks, and an MRI-like background check. The blueprint's 128 px minimum is not used | Decided (implementation) | Harsh | upload validation code; D21 |
 | D31 | Blueprint drift to correct: its "SHA-256 open" line is out of date because digests are in `v32_artifacts.json`. Its manifest name `classifier_manifest.json` differs from `model_manifest.json` in the contract template. The name to use is not yet confirmed | Open | Harsh, Kumar | `backend/neuroinsight_api/v32_artifacts.json`; `docs/API_CONTRACT.md` Part D |
-<<<<<<< HEAD
-
-=======
 | D35 | Chatbot context is deidentified by default. Ordinary questions send the question, language and purpose `question` only. "Explain this result" sends one explicit summary (`result_summary`) with derived fields only: predicted_class, model_version, model_confidence_score, calibrated, manual_review_recommended, grad_cam_available, measurement_available (always false), combined_finding, outline_available, outline_uncertain. MRI pixels, masks, overlays, Grad-CAM images, filenames, scan IDs, account details, receipts, class-wise scores and earlier messages are never attached. Zod schemas strip unexpected fields. `uncertainty_reason` is accepted for compatibility but excluded from provider context | Decided (30 Dec 2026) | Kumar, Harsh | `client/src/components/ChatPanel.tsx`, `client/src/lib/inferenceApi.ts`, `backend/neuroinsight_api/research_assistant.py` |
->>>>>>> 2dc9e9d (docs: record chatbot context decision (D35))
+
 ## Implementation notes for the research dashboard
 
 - **D13 and Q3 (decided).** Ordinary questions send only the question, language and purpose. “Explain this result” opts into a single summary with selected derived fields. The client and provider boundary both exclude free-text uncertainty reasons. Keep review and uncertainty flags, exclude identifiers, files, raw scores by class, images and receipts. User text may reach a provider, so the UI warns against including personal information. See [chat fields](API_CONTRACT.md#post-apiv1chat).

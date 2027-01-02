@@ -50,6 +50,7 @@ Request (`ChatRequest`, `extra=forbid`):
 - For `result_summary`, the dashboard may include `predicted_class`, `model_version`, `model_confidence_score`, `calibrated`, `manual_review_recommended`, `grad_cam_available` and `measurement_available` (always false). Only v3.2 adds `combined_finding`, `outline_available` and `outline_uncertain` to provider context.
 - The API accepts `uncertainty_reason` for compatibility. The browser omits it and the provider prompt excludes it. The question itself can reach the provider. Do not enter personal information.
 - Decided 30 December 2026 (D35): ordinary questions are deidentified by default. Only an explicit result summary shares the derived fields above.
+
 Response (`ChatResponse`):
 - `answer` (1–1200 chars), `source` (`offline_faq` | `openai` | `gemini` | `groq`), `category`, `medical_advice_refused`, `manual_review_reminder`, `disclaimer_required`, `safety_notice`
 
