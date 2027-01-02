@@ -135,6 +135,12 @@ The image starts the API only. It has no v3.2 worker and no model files, so `/re
 | Groq HTTP 400 `json_validate_failed` | Completion tokens cut off by reasoning tokens | Keep `GROQ_MAX_COMPLETION_TOKENS` at 1200 |
 | Hindi PDF fails with a font error | `REPORT_FONT_HI` missing or not a TTF file | Point it to `NotoSansDevanagari-Regular.ttf` |
 | Upload rejected | Over 50 MB, under 96 px on the short edge, over 4 megapixels, wrong MIME or signature, or background not MRI-like | Use a valid JPEG or PNG scan (see DECISIONS D21 and D30) |
+| `SERVICE_BUSY` (503) on analyze or report | Another analysis or report holds the single inference or report slot. The server waits 1.0 s, then rejects | Wait a few seconds and retry. The error body has `retryable: true`. Do not send parallel analyze requests from one client |
+| Report returns 409 `CONFLICT` | The receipt was already used by an earlier report | Run analyze again for each report, including the second language |
+| Worker command fails with a path starting `/runtime/bin/python` | `NEUROINSIGHT_PRIVATE` is not exported in the shell | Export `NEUROINSIGHT_PRIVATE` and `NEUROINSIGHT_HANDOFF` before starting the worker |
+| Worker fails with `ModuleNotFoundError: neuroinsight_api` | Worker started from the repository root | `cd` into `backend/` first, then start the worker |
+| Worker takes about 40 s to become ready | Model load (8 checkpoints) on CPU | Wait for the log line `neuroinsight-ai-v3.2 ready` before sending requests |
+| `/ready` returns 503 after a worker restart | The API still holds the old worker connection | Restart the API after the worker shows `ready` |
 
 ## 9. Database migrations
 
