@@ -79,6 +79,8 @@ Every error response uses the blueprint shape, built by `backend/neuroinsight_ap
 
 `detail` is a legacy alias of `error.message`. It stays until the frontend has migrated and will then be removed. Codes in use: `INVALID_UPLOAD`, `UPLOAD_TOO_LARGE`, `REPORT_TOO_LARGE`, `INVALID_REQUEST`, `RATE_LIMITED`, `SERVICE_BUSY`, `SERVICE_UNAVAILABLE`, `NOT_FOUND`, `NOT_IMPLEMENTED`, `CONFLICT`, `INTERNAL_ERROR`. `retryable` is true for 429 and 503.
 
+`SERVICE_BUSY` on analyze and report means the single inference or report slot is in use. The server waits up to 1.0 s for the slot, then returns 503 with `retryable: true`. Clients should retry with backoff. Requests are not queued (see D36).
+
 ### `POST /api/v1/chat` errors
 
 Upstream provider failure falls back to `offline_faq`. The client always gets a valid `ChatResponse`.

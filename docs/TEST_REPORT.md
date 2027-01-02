@@ -195,3 +195,44 @@ Passing automated tests is not equivalent to production approval or clinical val
 | 00825 | pituitary | pituitary | 0.9983 | yes |
 | 00983 | pituitary | pituitary | 0.9983 | yes |
 
+## Performance baseline (29 December 2026, CPU)
+
+- Commit: faef2b9 (main)
+- Host: WSL2 on Windows laptop, CPU only (CUDA disabled)
+- Dataset: 8 evaluation-split images (not committed)
+- Single run per test. Not a load test.
+
+### Sequential (warm)
+
+| Operation | n | p50 | max |
+|---|---|---|---|
+| Analyze (classification) | 8 | 3.9 s | 4.6 s |
+| Report, English | 8 | 17.8 ms | 24.5 ms |
+| Report, Hindi | 8 | 139 ms | 181 ms |
+
+Failures: 0 of 24 analyze calls and 16 report calls.
+
+### Cold start
+
+| Step | Time | Notes |
+|---|---|---|
+| Worker start to `ready` log line | 37.3 s | Model load (8 checkpoints), CPU |
+| API start to `/ready` 200 | 1.4 to 1.9 s | Two runs, worker already running |
+| First analyze after worker start | 4.2 s | Single image. Warm analyze on the same image: 3.8 s |
+
+### Memory
+
+- Worker RSS: about 1.97 GB, flat across the run.
+- API RSS: 96 MB before, 115 MB after. Growth not investigated.
+
+### Concurrency
+
+- Inference runs in one slot (`max_concurrent=1`). A request waits up to 1.0 s for the slot, then gets HTTP 503 with code `SERVICE_BUSY`. The error is retryable.
+- Observed with 5 parallel analyze calls: 1 succeeded (5.4 s), 4 returned 503 `SERVICE_BUSY` after about 1.0 s.
+- Reports use a separate single slot with the same defaults. Not load-tested.
+- Clients should retry 503 `SERVICE_BUSY` with backoff. See D36.
+
+### Historical reference (pre-PR #40, 18 December 2026)
+
+Older runs on code before PR #40, kept for comparison only: analyze warm p50 about 4.5 s; report EN p50 about 13 ms, HI p50 about 85 ms. These are not the current baseline.
+
