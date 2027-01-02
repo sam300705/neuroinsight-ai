@@ -50,8 +50,7 @@ Basis: repository docs, verified test runs (to 29 December 2026), the Azure hand
 - `/segment` returns unavailable. NIfTI is not wired (KNOWN_LIMITATIONS 11).
 - SHA-256 verification at worker startup: to verify in code.
 - `model_manifest.json` is not created. Manifest ID is BLOCKED.
-- Docker image build: last verified run not recorded in this audit. Run before release.
-
+- Docker image build: verified on 2 January 2027 on WSL (Docker 29.1.3). The container runs as uid 1000 (app), /health returns 200, /ready returns 503 without the worker (expected, D34), and the Devanagari font is present at /app/fonts. Repeat the clean-clone Docker build on the release commit.
 ## 4. Model artifact inventory (from handoff records)
 
 - Classifier: 3 EfficientNetV2-S fold checkpoints. Input 320 px. T = 0.605 (locked). Class order: glioma, meningioma, no_tumor, pituitary.
